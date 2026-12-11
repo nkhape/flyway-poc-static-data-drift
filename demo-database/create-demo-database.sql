@@ -1,15 +1,68 @@
 -- ============================================================================
--- 01_create_schema.sql
--- Creates the objects and sample data for the DEMO_INSURANCE schema.
+-- create-demo-database.sql
+-- One script that does everything:
+--   1. creates (or re-creates) the DEMO_INSURANCE user
+--   2. creates all the tables, sample data, views and code objects in that schema
 --
--- Run as DEMO_INSURANCE (see 00_create_user.sql).
--- In SQL Developer: open this file and press F5 (Run Script).
+-- HOW TO RUN (SQL Developer)
+--   1. Connect as SYSTEM (or another DBA user) to the PLUGGABLE DATABASE you want,
+--      using its service name. Do NOT use the container root (CDB$ROOT).
+--   2. Open this file and press F5 (Run Script).
+--   3. Read the output at the bottom. It lists everything that was created.
+--
+-- You do NOT need to log in as DEMO_INSURANCE. The script creates the objects in
+-- that schema for you. Log in as DEMO_INSURANCE afterwards only if you want to.
+--
+-- It is safe to re-run: any existing DEMO_INSURANCE user is dropped first.
+-- The script stops at the first error, so you never end up half-created.
 --
 -- All data is fictional. See README.md for a description of the schema.
 -- ============================================================================
 
+WHENEVER SQLERROR EXIT FAILURE
 SET DEFINE OFF
 SET SERVEROUTPUT ON
+
+PROMPT === Connected as ===
+SHOW USER
+SHOW CON_NAME
+
+-- Stop early if we are in the wrong place, and clear out any previous run.
+DECLARE
+  v_count NUMBER;
+BEGIN
+  IF SYS_CONTEXT('USERENV', 'CON_NAME') = 'CDB$ROOT' THEN
+    RAISE_APPLICATION_ERROR(-20001,
+      'You are connected to the container root (CDB$ROOT). Connect to a pluggable database using its service name.');
+  END IF;
+  IF SYS_CONTEXT('USERENV', 'SESSION_USER') = 'DEMO_INSURANCE' THEN
+    RAISE_APPLICATION_ERROR(-20002,
+      'Connect as SYSTEM (or another DBA user), not as DEMO_INSURANCE. This script creates that user.');
+  END IF;
+  SELECT COUNT(*) INTO v_count FROM dba_users WHERE username = 'DEMO_INSURANCE';
+  IF v_count > 0 THEN
+    EXECUTE IMMEDIATE 'DROP USER demo_insurance CASCADE';
+    DBMS_OUTPUT.PUT_LINE('Dropped the existing DEMO_INSURANCE user.');
+  END IF;
+END;
+/
+
+PROMPT === Creating the DEMO_INSURANCE user ===
+
+-- Change the password if you use this anywhere other than a throwaway database.
+-- No tablespace is named, so the user gets the PDB's default permanent tablespace.
+CREATE USER demo_insurance IDENTIFIED BY "ChangeMe_Demo_123";
+
+GRANT UNLIMITED TABLESPACE TO demo_insurance;
+GRANT CREATE SESSION       TO demo_insurance;
+GRANT CREATE TABLE         TO demo_insurance;
+GRANT CREATE VIEW          TO demo_insurance;
+GRANT CREATE SEQUENCE      TO demo_insurance;
+GRANT CREATE PROCEDURE     TO demo_insurance;
+GRANT CREATE TRIGGER       TO demo_insurance;
+
+-- From here on, everything we create is created inside the DEMO_INSURANCE schema.
+ALTER SESSION SET CURRENT_SCHEMA = demo_insurance;
 
 PROMPT === Reference (static) data tables ===
 
@@ -389,18 +442,26 @@ BEGIN
 END trg_policy_updated_at;
 /
 
-PROMPT === Checks ===
+PROMPT === Checks: everything below belongs to DEMO_INSURANCE ===
 
 -- Objects created, by type
 SELECT object_type, COUNT(*) AS objects
-FROM   user_objects
+FROM   dba_objects
+WHERE  owner = 'DEMO_INSURANCE'
 GROUP  BY object_type
 ORDER  BY object_type;
 
 -- Should return no rows
 SELECT object_name, object_type, status
-FROM   user_objects
-WHERE  status <> 'VALID';
+FROM   dba_objects
+WHERE  owner = 'DEMO_INSURANCE'
+AND    status <> 'VALID';
+
+-- The tables
+SELECT table_name
+FROM   dba_tables
+WHERE  owner = 'DEMO_INSURANCE'
+ORDER  BY table_name;
 
 -- Row counts
 SELECT 'REF_COUNTRY' AS table_name, COUNT(*) AS row_count FROM ref_country
@@ -412,4 +473,4 @@ UNION ALL SELECT 'CUSTOMER',          COUNT(*) FROM customer
 UNION ALL SELECT 'POLICY',            COUNT(*) FROM policy
 UNION ALL SELECT 'CLAIM',             COUNT(*) FROM claim;
 
-PROMPT === Done ===
+PROMPT === Done. To browse the objects, connect as DEMO_INSURANCE (password in this script). ===
