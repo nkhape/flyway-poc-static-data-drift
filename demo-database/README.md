@@ -47,27 +47,58 @@ Note how the code objects depend on static data: `FN_CALC_PREMIUM` reads two ref
 
 ## Setting it up
 
-You need an Oracle 19c (or later) database, and [SQLcl](https://www.oracle.com/database/sqldeveloper/technologies/sqlcl/) (or SQL Developer, or any tool that can run SQL scripts). Oracle Database Free in a container works well.
+### What you need
 
-There is one script, `create-demo-database.sql`. Run it as a privileged user such as `SYSTEM`, connected to a **pluggable database** (not the container root). It creates the `DEMO_INSURANCE` user and then creates everything inside that schema, so you do not need to log in as `DEMO_INSURANCE` to run it.
+- An Oracle 19c (or later) database with a **pluggable database (PDB)** to put the schema in. Oracle Database Free in a container works well.
+- SQL*Plus (`sqlplus`), which is installed with Oracle Database and the Oracle client. Check by running `sqlplus -V` in a terminal.
+- The name and password of an admin user for that PDB, for example `SYSTEM`.
 
-With SQLcl, from this folder (replace the service name with your PDB's, for example `FREEPDB1` on Oracle Database Free):
+### Build the database
+
+There is one script, `create-demo-database.sql`. It creates the `DEMO_INSURANCE` user and then creates everything inside that schema. You run it as the admin user, and you do not log in as `DEMO_INSURANCE` at all.
+
+1. Open a terminal in this folder (the one containing `create-demo-database.sql`).
+2. Run this, replacing the four `<placeholders>`:
+
+   ```
+   sqlplus -L <admin_user>/<admin_password>@//<host>:<port>/<pdb_service_name> @create-demo-database.sql
+   ```
+
+   | Placeholder | What to put |
+   |---|---|
+   | `<admin_user>` | An admin user in the PDB, for example `system` |
+   | `<admin_password>` | That user's password |
+   | `<host>` | The database server, for example `localhost` |
+   | `<port>` | The listener port, normally `1521` |
+   | `<pdb_service_name>` | The **PDB's** service name, for example `FREEPDB1` on Oracle Database Free. Not the container database's name or SID. |
+
+3. Wait a few seconds. The script prints who you are and which container you are in, builds everything, and finishes with a list of tables and row counts. You should see **8 tables**, and the "invalid objects" query should return **no rows**.
+4. Type `exit` to leave SQL*Plus.
+
+If you want it to exit by itself when it finishes, use this form instead (Windows):
 
 ```
-sql system@//localhost:1521/FREEPDB1
-SQL> @create-demo-database.sql
+echo exit | sqlplus -L <admin_user>/<admin_password>@//<host>:<port>/<pdb_service_name> @create-demo-database.sql
 ```
 
-SQLcl asks for the password. At the end of the output you should see the list of tables created and the row counts. The "invalid objects" query should return no rows.
+If you run the command from a different folder, give the full path to the script, for example `@C:\path\to\demo-database\create-demo-database.sql`. A bare file name only works from the folder the script is in.
 
-With SQL Developer: create a connection as `SYSTEM` using the PDB's **service name** (not the SID), open the script and run it as a script (F5).
+### Starting again, or removing it
 
-Things to know:
+The script is safe to re-run. It drops the `DEMO_INSURANCE` user and everything in it first, and it stops at the first error rather than leaving a half-built schema. To remove everything, run `drop-demo-database.sql` the same way. Disconnect any sessions logged in as `DEMO_INSURANCE` first.
 
-- If you see `ORA-65096: invalid common user or role name`, or the script stops saying you are in `CDB$ROOT`, you are connected to the container root. Run `SELECT name FROM v$pdbs;` to list the PDBs, then reconnect to one of them.
-- The script is safe to re-run. It drops the `DEMO_INSURANCE` user and everything in it first, and it stops at the first error.
-- Change the demo user's password (in the script) if you use this anywhere other than a throwaway database.
-- To remove everything, run `drop-demo-database.sql` as the same privileged user.
+### If something goes wrong
+
+| What you see | What it means |
+|---|---|
+| `ORA-65096: invalid common user or role name`, or "You are connected to the container root" | You connected to the container database instead of a PDB. Connect to a PDB's service name. To list the PDBs, connect as an admin user and run `SELECT name FROM v$pdbs;` |
+| `ORA-12514` (listener does not know of the service) | The service name is wrong or the listener is not running. Check the service name against `lsnrctl services`. |
+| `ORA-01017` (invalid username/password) | Wrong admin user or password, or you used a user that does not exist in that PDB. |
+| `ORA-01031` (insufficient privileges) | The admin user is not a DBA. Use `SYSTEM` or another DBA user. |
+| `ORA-01940` (cannot drop a user that is currently connected) | Someone is logged in as `DEMO_INSURANCE`. Disconnect them and re-run. |
+| `SP2-0310: unable to open file` | The script path is wrong. Run from this folder, or use the full path. |
+
+Other tools that can run a SQL*Plus style script work too, as long as you connect to the PDB as an admin user. The demo user's password is set in the script. Change it if you use this anywhere other than a throwaway database.
 
 ## Trying out drift detection
 
