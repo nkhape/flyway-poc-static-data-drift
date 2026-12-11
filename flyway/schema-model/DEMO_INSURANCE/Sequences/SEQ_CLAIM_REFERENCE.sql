@@ -1,0 +1,1 @@
+CREATE SEQUENCE demo_insurance.seq_claim_reference NOCACHE;

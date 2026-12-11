@@ -41,7 +41,30 @@ BEGIN
   END IF;
   SELECT COUNT(*) INTO v_count FROM dba_users WHERE username = 'DEMO_INSURANCE';
   IF v_count > 0 THEN
-    EXECUTE IMMEDIATE 'DROP USER demo_insurance CASCADE';
+    -- A user cannot be dropped while it has open sessions (for example a
+    -- SQL Developer connection left open), so disconnect them first.
+    FOR s IN (SELECT sid, serial# FROM v$session WHERE username = 'DEMO_INSURANCE') LOOP
+      BEGIN
+        EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.serial# || ''' IMMEDIATE';
+        DBMS_OUTPUT.PUT_LINE('Disconnected a DEMO_INSURANCE session.');
+      EXCEPTION
+        WHEN OTHERS THEN NULL;  -- the session may already have gone
+      END;
+    END LOOP;
+    -- Killed sessions can take a moment to clear, so retry the drop briefly.
+    FOR i IN 1 .. 5 LOOP
+      BEGIN
+        EXECUTE IMMEDIATE 'DROP USER demo_insurance CASCADE';
+        EXIT;
+      EXCEPTION
+        WHEN OTHERS THEN
+          IF SQLCODE = -1940 AND i < 5 THEN
+            DBMS_SESSION.SLEEP(2);
+          ELSE
+            RAISE;
+          END IF;
+      END;
+    END LOOP;
     DBMS_OUTPUT.PUT_LINE('Dropped the existing DEMO_INSURANCE user.');
   END IF;
 END;

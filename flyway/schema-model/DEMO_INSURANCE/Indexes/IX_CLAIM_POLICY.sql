@@ -1,0 +1,1 @@
+CREATE INDEX demo_insurance.ix_claim_policy ON demo_insurance.claim(policy_id);

@@ -1,0 +1,1 @@
+CREATE INDEX demo_insurance.ix_policy_customer ON demo_insurance."POLICY"(customer_id);

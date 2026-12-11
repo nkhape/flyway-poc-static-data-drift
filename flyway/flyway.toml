@@ -1,0 +1,105 @@
+databaseType = "Oracle"
+id = "2ec7e723-23e2-4aa3-8fad-3a1d2af912dd"
+name = "flyway"
+
+[flyway]
+callbackLocations = [ "filesystem:callbacks" ]
+locations = [ "filesystem:migrations" ]
+mixed = true
+outOfOrder = true
+schemaModelLocation = "schema-model"
+validateMigrationNaming = true
+
+  [flyway.oracle]
+  sqlplus = true
+
+[flywayDesktop]
+developmentEnvironment = "development"
+shadowEnvironment = "shadow"
+showDeploymentDecision = true
+
+[redgateCompare]
+  [redgateCompare.oracle]
+  ignoreRulesFile = "IgnoreRules.scpf"
+  filterFile = "Filter.scpf"
+
+[redgateCompare.oracle.options.behavior]
+forceColumnOrder = false
+useForwardSlash = false
+includeSetDefineOff = true
+includeSetBlankLinesOn = false
+includeSystemPermissions = false
+includeUserRoles = false
+includeProgramUnitRoles = false
+includeCrossSchemaPermissions = true
+excludeSchemaNames = false
+detectRenamedColumns = true
+addPurgeClauseToAllTableDrops = false
+suppressDependentAlterCompile = false
+includeSetDefineOffToScripter = true
+
+[redgateCompare.oracle.options.ignores]
+ignoreSlowDependencies = true
+ignoreDependentObjectsInOtherSchemas = true
+ignoreWhitespace = true
+ignoreCaseDifferencesInPlSqlBlocks = false
+ignoreDoubleQuotesInPlSqlBlocks = true
+ignoreExternalTableLocationInformation = false
+ignoreCommentsInPlSqlBlocks = false
+ignoreCommentsOnTablesViewsAndColumns = false
+ignoreConstraintNames = false
+ignoreIndexNames = false
+ignoreLobStorage = false
+ignoreParallel = false
+ignoreSequenceCurrentValue = true
+ignorePermissions = true
+ignoreSupplementalLogGroups = false
+ignoreMaterializedViewStartWithValue = true
+ignoreLengthSemantics = false
+ignoreSystemPartitions = false
+
+[redgateCompare.oracle.options.storage]
+includeAllStorage = false
+includeStorageCompression = false
+includeStorageDeferredSegments = false
+includeStorageExtents = false
+includeStorageIlmPolicies = false
+includeStorageIniTrans = false
+includeStorageLobsAndVarrays = false
+includeStorageLogging = false
+includeStoragePartitioning = false
+includeStoragePctFree = false
+includeStorageTablespace = false
+
+[redgateCompare.oracle.data.options.comparison]
+checkTablesForData = false
+includeViews = false
+trimTrailingSpaces = false
+ignoreControlCharacters = false
+ignoreWhiteSpace = false
+includeSourceTables = true
+ignoreDateTypeDifferences = false
+
+  [[redgateCompare.staticDataTables]]
+  schema = "DEMO_INSURANCE"
+  table = "REF_CLAIM_STATUS"
+
+  [[redgateCompare.staticDataTables]]
+  schema = "DEMO_INSURANCE"
+  table = "REF_COVERAGE_TYPE"
+  excludedColumns = [ "LAST_MODIFIED_DATE", "LAST_MODIFIED_BY", "INTERNAL_NOTES" ]
+
+  [[redgateCompare.staticDataTables]]
+  schema = "DEMO_INSURANCE"
+  table = "REF_COUNTRY"
+
+  [[redgateCompare.staticDataTables]]
+  schema = "DEMO_INSURANCE"
+  table = "CFG_SETTING"
+
+[environments.development]
+url = "jdbc:oracle:thin:@//localhost:1521/DEV1"
+user = "demo_insurance"
+password = "ChangeMe_Demo_123"
+schemas = [ "DEMO_INSURANCE" ]
+displayName = "Development database"
