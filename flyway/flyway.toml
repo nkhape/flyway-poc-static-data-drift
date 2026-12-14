@@ -72,13 +72,17 @@ includeStoragePctFree = false
 includeStorageTablespace = false
 
 [redgateCompare.oracle.data.options.comparison]
-checkTablesForData = false
+checkTablesForData = true
 includeViews = false
 trimTrailingSpaces = false
 ignoreControlCharacters = false
 ignoreWhiteSpace = false
 includeSourceTables = true
 ignoreDateTypeDifferences = false
+
+  [[redgateCompare.staticDataTables]]
+  schema = "DEMO_INSURANCE"
+  table = "REF_COUNTRY"
 
   [[redgateCompare.staticDataTables]]
   schema = "DEMO_INSURANCE"
@@ -91,11 +95,8 @@ ignoreDateTypeDifferences = false
 
   [[redgateCompare.staticDataTables]]
   schema = "DEMO_INSURANCE"
-  table = "REF_COUNTRY"
-
-  [[redgateCompare.staticDataTables]]
-  schema = "DEMO_INSURANCE"
   table = "CFG_SETTING"
+  whereClause = "SETTING_SCOPE = 'GLOBAL'"
 
 [environments.development]
 url = "jdbc:oracle:thin:@//localhost:1521/DEV1"

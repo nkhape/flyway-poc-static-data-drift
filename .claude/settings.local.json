@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir \"C:\\\\Users\\\\redgate\\\\Desktop\\\\flyway-poc-static-data-drift\")",
+      "Bash(dir \"C:\\\\Users\\\\redgate\\\\Desktop\\\\flyway-poc-static-data-drift\\\\demo-database\")",
+      "Bash(dir \"C:\\\\Users\\\\redgate\\\\Desktop\\\\flyway-poc-static-data-drift\\\\flyway\")",
+      "Bash(git tag:*)",
+      "Bash(sqlplus:*)",
+      "Bash(powershell:*)",
+      "Bash(dir \"C:\\\\Users\\\\redgate\\\\Desktop\\\\flyway-poc-static-data-drift\\\\flyway\\\\schema-model\")",
+      "Bash(dir \"C:\\\\Users\\\\redgate\\\\Desktop\\\\flyway-poc-static-data-drift\\\\flyway\\\\schema-model\\\\DEMO_INSURANCE\")",
+      "Bash(dir:*)",
+      "Bash(ls \"C:\\\\Users\\\\redgate\\\\Desktop\\\\flyway-poc-static-data-drift\\\\drift-reports\"\" | findstr \"check \")",
+      "Bash(findstr:*)",
+      "Bash(git checkout:*)",
+      "Bash(Select-String -Path *.md,*.sql,*.ps1,*.txt -Pattern 'Dr4g0nfly1','PRODUCTION READY','production-ready','secure_password' -CaseSensitive:$false)",
+      "Bash(pwsh -Command 'Select-String -Path *.md -Pattern \"\"LASTEXITCODE\"\"')",
+      "Bash(pwsh -Command '$env:DRIFT_TARGET_PASSWORD=\"\"ChangeMe_Demo_123\"\"; & .\\\\run-missing-tests.ps1')",
+      "Bash(pwsh -Command '$env:DRIFT_TARGET_PASSWORD=\"\"ChangeMe_Demo_123\"\"; & .\\\\test-missing-row-scenario.ps1')",
+      "Bash(pwsh -Command 'Select-String -Path ADAC-POC-COMPLETE.md -Pattern \"\"LASTEXITCODE\"\" | wc -l')",
+      "Bash(pwsh -Command '$env:DRIFT_TARGET_PASSWORD=\"\"ChangeMe_Demo_123\"\"; & .\\\\test-all-scenarios-clean.ps1')",
+      "Bash(ls:*)",
+      "Bash(pwsh -Command '$env:DRIFT_TARGET_PASSWORD=\"\"ChangeMe_Demo_123\"\"; & .\\\\verify-data-drift-detection.ps1')",
+      "Bash(pwsh -Command:*)"
+    ]
+  }
+}
