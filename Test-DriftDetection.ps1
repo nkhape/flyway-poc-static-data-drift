@@ -270,9 +270,22 @@ try {
         exit 2
     }
 
+    # Fix schemaModelLocation if it's pointing to the wrong path
+    # The git tags have schemaModelLocation = "schema-model" but it should be "flyway/schema-model"
+    # when running from the repository root
+    if ($tomlContent -match 'schemaModelLocation\s*=\s*"schema-model"') {
+        Write-Info "Fixing schemaModelLocation path..."
+        $tomlContent = $tomlContent -replace 'schemaModelLocation\s*=\s*"schema-model"', 'schemaModelLocation = "flyway/schema-model"'
+        [System.IO.File]::WriteAllText($flywayTomlPath, $tomlContent)
+        Write-Info "  ✓ Updated schemaModelLocation to: flyway/schema-model"
+    }
+
     # Schema attributes in staticDataTables are already correct in the git commit
     # Each git tag (v3.9.0, v4.0.0, v4.1.0) has its own flyway.toml with the correct schema attribute
     # We don't need to modify them
+
+    # Reload tomlContent after modifications
+    $tomlContent = [System.IO.File]::ReadAllText($flywayTomlPath)
 
     # Check if target environments are already defined
     if ($tomlContent -notmatch '\[environments\.target_') {
