@@ -1,0 +1,11 @@
+{
+  "header": ["STATUS_CODE","STATUS_NAME","IS_FINAL"],
+  "rows":[
+    ["APPROVED","Approved","N"],
+    ["CLOSED","Closed","Y"],
+    ["IN_REVIEW","In review","N"],
+    ["OPEN","Open","N"],
+    ["PAID","Paid","Y"],
+    ["REJECTED","Rejected","Y"]
+  ]
+}
