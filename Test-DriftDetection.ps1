@@ -155,15 +155,59 @@ try {
     Write-Success "Git tag $version checked out successfully"
     Pop-Location
 
+    # Ensure target environments are defined in flyway.toml for drift detection
+    Write-Info "Configuring drift detection environments..."
+    $flywayTomlPath = Join-Path $worktreePath "flyway" "flyway.toml"
+
+    # Read current flyway.toml
+    $tomlContent = Get-Content $flywayTomlPath -Raw
+
+    # Check if target environments are already defined
+    if ($tomlContent -notmatch '\[environments\.target_') {
+        Write-Info "Adding target environments to flyway.toml..."
+
+        # Append target environments if not present
+        $targetEnvironments = @"
+
+[environments.target_v3_9_0]
+url = "jdbc:oracle:thin:@$DatabaseConnectString"
+user = "TARGET_V3_9_0"
+password = "$Password"
+schemas = [ "TARGET_V3_9_0" ]
+displayName = "Target V3.9.0"
+
+[environments.target_v4_0_0]
+url = "jdbc:oracle:thin:@$DatabaseConnectString"
+user = "TARGET_V4_0_0"
+password = "$Password"
+schemas = [ "TARGET_V4_0_0" ]
+displayName = "Target V4.0.0"
+
+[environments.target_v4_1_0]
+url = "jdbc:oracle:thin:@$DatabaseConnectString"
+user = "TARGET_V4_1_0"
+password = "$Password"
+schemas = [ "TARGET_V4_1_0" ]
+displayName = "Target V4.1.0"
+
+[environments.target_v4_2_0]
+url = "jdbc:oracle:thin:@$DatabaseConnectString"
+user = "TARGET_V4_2_0"
+password = "$Password"
+schemas = [ "TARGET_V4_2_0" ]
+displayName = "Target V4.2.0"
+"@
+
+        Add-Content -Path $flywayTomlPath -Value $targetEnvironments
+    }
+
     # Set environment variables for Flyway
     Write-Info ""
     Write-Info "Running drift detection..."
 
-    # Oracle user is lowercase, but schema name is uppercase
-    $oracleUser = $Schema.ToLower()
-
+    # Set environment variables - keep schema name as-is (uppercase)
     $env:FLYWAY_DATASOURCE_URL = "jdbc:oracle:thin:@$DatabaseConnectString"
-    $env:FLYWAY_DATASOURCE_USER = $oracleUser
+    $env:FLYWAY_DATASOURCE_USER = $Schema
     $env:FLYWAY_DATASOURCE_PASSWORD = $Password
     $env:FLYWAY_REDGATECOMPARE_SCHEMANAMES = $Schema
 
@@ -180,16 +224,15 @@ try {
     $reportTextFile = Join-Path $reportsPath "${reportFileName}.txt"
     $reportDiffFile = Join-Path $reportsPath "${reportFileName}.diff"
 
-    # Run flyway diff in the worktree
+    # Run flyway diff in the worktree (at repo root)
     Push-Location $worktreePath
 
-    # Run flyway diff and capture both output and exit code
-    # Note: Flyway uses environment variables for connection:
-    #   - FLYWAY_DATASOURCE_URL, FLYWAY_DATASOURCE_USER, FLYWAY_DATASOURCE_PASSWORD
-    #   - FLYWAY_REDGATECOMPARE_SCHEMANAMES specifies the schema to compare
-    #   - The schema model is automatically used as source
-    $diffOutput = & flyway diff `
-        "-diff.artifactFilename=$artifactFile" 2>&1
+    # Map schema name to environment name in flyway.toml
+    # TARGET_V3_9_0 → target_v3_9_0, TARGET_V4_0_0 → target_v4_0_0, etc.
+    $targetEnvironment = $Schema.ToLower()
+
+    # Run flyway diff with schema model as source and target environment as target
+    $diffOutput = & flyway diff -diff.source=schemaModel "-diff.target=$targetEnvironment" 2>&1
 
     $exitCode = $LASTEXITCODE
     Pop-Location
