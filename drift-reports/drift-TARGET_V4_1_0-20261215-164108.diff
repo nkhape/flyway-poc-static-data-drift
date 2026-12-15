@@ -1,0 +1,9 @@
+﻿cmd.exe : 'C:\Program' is not recognized as an internal or external command,
+At C:\Users\redgate\Desktop\flyway-poc-static-data-drift\Test-DriftDetection.ps1:464 char:19
++ ... iffOutput = & cmd /c "$flywayCmd diff -configFiles=$flywayTomlRelativ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ('C:\Program' is...ternal command,:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+operable program or batch file.
+

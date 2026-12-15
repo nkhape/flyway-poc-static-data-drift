@@ -1,0 +1,41 @@
+Drift Detection Report
+======================
+Schema:         TARGET_V4_0_0
+Version:        v4.0.0
+Comparison:     Git schema model vs Oracle database
+Result:         DRIFT DETECTED
+Timestamp:      2026-12-15 15:58:11
+
+The target schema TARGET_V4_0_0 contains data differences from the schema model for version v4.0.0.
+Review the diff output below for details.
+
+--- Flyway Diff Output ---
+Flyway Enterprise Edition 13.12.0-rc3078 by Redgate
+Licensed via: Online Authentication
+
+See release notes here: https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+Source schemas are mapped to target schemas as follows: TARGET_V4_0_0 -> TARGET_V4_0_0
+Unable to locate table REF_COUNTRY, specified for static data tracking
+Unable to locate table REF_CLAIM_STATUS, specified for static data tracking
+Unable to locate table REF_COVERAGE_TYPE, specified for static data tracking
+Unable to locate table CFG_SETTING, specified for static data tracking
+diff artifact generated: C:\Users\redgate\AppData\Local\Temp\2\flyway.artifact.diff
++-----------------------------+--------+-------------+---------------+--------------------+
+| Id                          | Change | Object Type | Schema        | Name               |
++-----------------------------+--------+-------------+---------------+--------------------+
+| s_wgFbHwzlCVwtbjVmhgcz3oBVI | Delete | Index       | TARGET_V4_0_0 | IX_CLAIM_POLICY    |
+| TTdVH1r_Mr0k4l3iSbxf.t1TCPQ | Delete | Index       | TARGET_V4_0_0 | IX_POLICY_CUSTOMER |
+| Rik8iv64NEUrKZINblZP4rU9SCo | Delete | Table       | TARGET_V4_0_0 | CFG_SETTING        |
+| WCewMeFS534qVV2rxeKsvgadqTI | Delete | Table       | TARGET_V4_0_0 | CLAIM              |
+| 9HgfjmCiah2_P39sEqXr75674aE | Delete | Table       | TARGET_V4_0_0 | CUSTOMER           |
+| 3FfCrqZn2i0F4nFAgRuFOI_b7_Q | Delete | Table       | TARGET_V4_0_0 | POLICY             |
+| O8w1KfEQEWY9nGW4.f4dnlD1jQ8 | Delete | Table       | TARGET_V4_0_0 | REF_CLAIM_STATUS   |
+| zKVPCfhRGetIdEm_0GQXELpD6v8 | Delete | Table       | TARGET_V4_0_0 | REF_COUNTRY        |
+| Nz0quxvokVfSK.eD_O3CZGd1HzQ | Delete | Table       | TARGET_V4_0_0 | REF_COVERAGE_TYPE  |
+| yFnrfF9NOOMNvWdIj_MWM5d9JJQ | Delete | Table       | TARGET_V4_0_0 | REF_PREMIUM_BAND   |
++-----------------------------+--------+-------------+---------------+--------------------+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A more recent version of Flyway is available. Find out more about Flyway 13.14.0 at https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

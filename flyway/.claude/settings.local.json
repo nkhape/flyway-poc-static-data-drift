@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git ls-tree:*)",
+      "Bash(for tag in v3.9.0 v4.0.0 v4.1.0)",
+      "Bash(do echo \"=== $tag ===\")",
+      "Bash(done)"
+    ]
+  }
+}

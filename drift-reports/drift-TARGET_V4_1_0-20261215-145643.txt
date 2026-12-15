@@ -1,0 +1,10 @@
+﻿Drift Detection Report
+======================
+Schema:         TARGET_V4_1_0
+Version:        v4.1.0
+Comparison:     Git schema model vs Oracle database
+Result:         CLEAN (No drift detected)
+Timestamp:      2026-12-15 14:56:54
+
+The target schema TARGET_V4_1_0 matches the schema model for version v4.1.0.
+All reference data is consistent with version control.

@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 <#
 .SYNOPSIS
     Test-DriftDetection.ps1
@@ -8,9 +8,9 @@
     the corresponding git version.
 
     The script automatically detects the git version from the target schema name:
-    - TARGET_V3_9_0 → compares against git tag v3.9.0
-    - TARGET_V4_0_0 → compares against git tag v4.0.0
-    - TARGET_V4_1_0 → compares against git tag v4.1.0
+    - TARGET_V3_9_0  compares against git tag v3.9.0
+    - TARGET_V4_0_0  compares against git tag v4.0.0
+    - TARGET_V4_1_0  compares against git tag v4.1.0
 
 .PARAMETER Schema
     Target schema name in Oracle (required, must match pattern TARGET_V*_*_*)
@@ -176,12 +176,12 @@ try {
                             # Verify it's now valid JSON
                             $testJson = $jsonContent | ConvertFrom-Json
                             [System.IO.File]::WriteAllText($jsonPath, $jsonContent)
-                            Write-Info "  ✓ Fixed JSON: $($_.Name)"
+                            Write-Info "   Fixed JSON: $($_.Name)"
                             $jsonsFixed++
                         }
                     }
                     catch {
-                        Write-Info "  ⚠ Could not fix $($_.Name): $_"
+                        Write-Info "   Could not fix $($_.Name): $_"
                     }
                 }
             }
@@ -218,15 +218,15 @@ try {
 
                     if ($currentSchemaName -ne $expectedSchemaName) {
                         Write-Info "  Found schema name mismatch in $dirName"
-                        Write-Info "    Current: $currentSchemaName → Expected: $expectedSchemaName"
+                        Write-Info "    Current: $currentSchemaName  Expected: $expectedSchemaName"
                         $xmlContent.SchemaInformation.Name = $expectedSchemaName
                         $xmlContent.Save($schemaInfoPath)
-                        Write-Info "  ✓ Fixed schema name in $dirName"
+                        Write-Info "   Fixed schema name in $dirName"
                         $schemaInfoFixes++
                     }
                 }
                 catch {
-                    Write-Info "  ⚠ Could not fix schema info in $dirName`: $_"
+                    Write-Info "   Could not fix schema info in $dirName`: $_"
                 }
             }
         }
@@ -277,7 +277,7 @@ try {
         Write-Info "Fixing schemaModelLocation path..."
         $tomlContent = $tomlContent -replace 'schemaModelLocation\s*=\s*"schema-model"', 'schemaModelLocation = "flyway/schema-model"'
         [System.IO.File]::WriteAllText($flywayTomlPath, $tomlContent)
-        Write-Info "  ✓ Updated schemaModelLocation to: flyway/schema-model"
+        Write-Info "   Updated schemaModelLocation to: flyway/schema-model"
     }
 
     # Schema attributes in staticDataTables are already correct in the git commit
@@ -329,10 +329,10 @@ displayName = "Target V4.2.0"
         # Verify the environments were added
         $updatedContent = [System.IO.File]::ReadAllText($flywayTomlPath)
         if ($updatedContent -match '\[environments\.target_v4_1_0\]') {
-            Write-Info "  ✓ Environments successfully added to flyway.toml"
+            Write-Info "   Environments successfully added to flyway.toml"
         }
         else {
-            Write-Info "  ⚠ WARNING: Environments may not have been added properly"
+            Write-Info "   WARNING: Environments may not have been added properly"
         }
     }
 
@@ -352,7 +352,7 @@ displayName = "Target V4.2.0"
         $tableFiles | ForEach-Object { Write-Info "    - $($_.Name)" }
     }
     else {
-        Write-Info "  ⚠ Tables directory not found at: $tablesDir"
+        Write-Info "   Tables directory not found at: $tablesDir"
         if (Test-Path $schemaDirPath) {
             Write-Info "    Schema directory exists, contents:"
             Get-ChildItem $schemaDirPath | ForEach-Object { Write-Info "      - $($_.Name)" }
@@ -387,13 +387,13 @@ displayName = "Target V4.2.0"
     Write-Info "Current location before Flyway: $(Get-Location)"
     Write-Info "Worktree path: $worktreePath"
     Write-Info "Worktree exists: $(Test-Path $worktreePath)"
-    Write-Info "Worktree schema model exists: $(Test-Path (Join-Path $worktreePath "flyway" "schema-model"))"
+    Write-Info "Worktree schema model exists: $(Test-Path (Join-Path (Join-Path $worktreePath 'flyway') 'schema-model'))"
 
     Push-Location $worktreePath
-    Write-Info "Current location during Flyway: $(Get-Location)"
+    Write-Info "Current location: $(Get-Location)"
 
     # Map schema name to environment name in flyway.toml
-    # TARGET_V3_9_0 → target_v3_9_0, TARGET_V4_0_0 → target_v4_0_0, etc.
+    # TARGET_V3_9_0  target_v3_9_0, TARGET_V4_0_0  target_v4_0_0, etc.
     $targetEnvironment = $Schema.ToLower()
 
     # Run flyway diff with schema model as source and target environment as target
@@ -402,50 +402,14 @@ displayName = "Target V4.2.0"
     Write-Info "Running: flyway diff -configFiles=$flywayTomlRelative -diff.source=schemaModel -diff.target=$targetEnvironment"
     Write-Info ""
     # Debug: Verify schema model directory and files
-    Write-Info "Debug: Verifying schema model structure..."
-    $schemaModelInWorktree = Join-Path (Get-Location) "flyway/schema-model"
-    $schemaModelExists = Test-Path $schemaModelInWorktree
-    Write-Info "  Schema model directory exists: $schemaModelExists"
-    if ($schemaModelExists) {
-        $schemas = @(Get-ChildItem -Path $schemaModelInWorktree -Directory)
-        Write-Info "  Schemas in model: $($schemas.Count)"
-        $schemas | ForEach-Object {
-            $schemaName = $_.Name
-            $tablesInSchema = @(Get-ChildItem -Path (Join-Path $_.FullName "Tables") -Filter "*.sql" -ErrorAction SilentlyContinue)
-            Write-Info "    - $schemaName has $($tablesInSchema.Count) table definitions"
-        }
-    }
-    Write-Info ""
 
-    Write-Info "Debug: Verifying staticDataTables configuration..."
-    $flywayTomlContent = Get-Content -Path (Join-Path (Get-Location) $flywayTomlRelative) -Raw
-    if ($flywayTomlContent -match '(?s)\[\[redgateCompare\.staticDataTables\]\].*?schema = "([^"]+)".*?table = "([^"]+)"') {
-        Write-Info "  Found staticDataTables entries:"
-        [regex]::Matches($flywayTomlContent, '(?s)\[\[redgateCompare\.staticDataTables\]\].*?(?=\[\[|\[|$)') | ForEach-Object {
-            if ($_ -match 'schema = "([^"]+)".*?table = "([^"]+)"') {
-                Write-Info "    - Schema: $($matches[1]), Table: $($matches[2])"
-            }
-        }
-    } else {
-        Write-Info "  ⚠ No staticDataTables entries found in flyway.toml"
-    }
-
-    # Check schemaModelLocation configuration
-    if ($flywayTomlContent -match 'schemaModelLocation\s*=\s*"([^"]+)"') {
-        Write-Info "  schemaModelLocation: $($matches[1])"
-        $modelPath = Join-Path (Get-Location) $matches[1]
-        Write-Info "  Full path: $modelPath"
-        Write-Info "  Path exists: $(Test-Path $modelPath)"
-    }
-    Write-Info ""
-
-    $diffOutput = & flyway diff `
-        "-configFiles=$flywayTomlRelative" `
-        "-diff.source=schemaModel" `
-        "-diff.target=$targetEnvironment" `
-        2>&1
-
+    # For batch files, we need to properly escape quotes and pass through cmd.exe
+    # Quote the flyway.cmd path since it contains spaces
+    $flywayCmd = "C:\Program Files\Red Gate\Flyway Desktop\flyway\flyway.cmd"
+    $commandLine = "`"$flywayCmd`" diff -configFiles=$flywayTomlRelative -diff.source=schemaModel -diff.target=$targetEnvironment"
+    $diffOutput = & cmd /c $commandLine 2>&1
     $exitCode = $LASTEXITCODE
+
     Pop-Location
     Write-Info "Flyway completed with exit code: $exitCode"
 
@@ -464,12 +428,12 @@ displayName = "Target V4.2.0"
 
     # Debug: Show Flyway output if there are warnings
     if ($diffOutput -match "Unable to locate table") {
-        Write-Info "⚠ Flyway warnings detected (unable to locate reference tables for data comparison):"
+        Write-Info " Flyway warnings detected (unable to locate reference tables for data comparison):"
         $diffOutput | Where-Object { $_ -match "Unable to locate" } | ForEach-Object { Write-Info "  $_" }
     }
 
     if ($hasDiffOperations) {
-        Write-Info "⚠ Drift operations detected in schema model comparison"
+        Write-Info " Drift operations detected in schema model comparison"
     }
 
     if ($exitCode -eq 0 -and -not $hasDiffOperations) {

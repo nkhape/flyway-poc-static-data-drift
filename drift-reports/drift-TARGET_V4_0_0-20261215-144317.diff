@@ -1,0 +1,15 @@
+﻿WARNING: No locations configured and default location 'sql' not found.
+Flyway Enterprise Edition 13.12.0-rc3078 by Redgate
+Licensed via: Offline Permit
+Permit Expires 2027-01-14 (29 days remaining)
+
+See release notes here: https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+flyway.cmd : ERROR: Invalid comparison source specified: target_v4_0_0
+At C:\Users\redgate\Desktop\flyway-poc-static-data-drift\Test-DriftDetection.ps1:248 char:19
++     $diffOutput = & flyway diff `
++                   ~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Invalid ...: target_v4_0_0:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Run with -X to see debug output.
+

@@ -1,0 +1,11 @@
+﻿flyway.cmd : ERROR: Invalid flag: -diff
+At C:\Users\redgate\Desktop\flyway-poc-static-data-drift\Test-DriftDetection.ps1:247 char:19
++ ... iffOutput = & flyway diff -diff.source=schemaModel "-diff.target=$tar ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Invalid flag: -diff:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Shell may cause input parameters containing periods (.) to be misinterpreted - do you need to wrap your parameter in 
+double quotes?
+Run with -X to see debug output.
+
