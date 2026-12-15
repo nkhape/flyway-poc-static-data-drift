@@ -7,7 +7,7 @@ callbackLocations = [ "filesystem:callbacks" ]
 locations = [ "filesystem:migrations" ]
 mixed = true
 outOfOrder = true
-schemaModelLocation = "schema-model"
+schemaModelLocation = "flyway/schema-model"
 validateMigrationNaming = true
 
   [flyway.oracle]
