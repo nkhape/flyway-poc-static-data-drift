@@ -317,6 +317,30 @@ displayName = "Target V4.2.0"
     Write-Info ""
     Write-Info "Running drift detection..."
 
+    # Debug: Check what tables exist in the schema model
+    Write-Info ""
+    Write-Info "Schema model structure for $Schema version ${version}:"
+    $schemaDirPath = Join-Path $schemaModelPath $Schema
+    $tablesDir = Join-Path $schemaDirPath "Tables"
+
+    if (Test-Path $tablesDir) {
+        $tableFiles = @(Get-ChildItem -Path $tablesDir -Filter "*.sql" -ErrorAction SilentlyContinue)
+        Write-Info "  Tables found in schema model: $($tableFiles.Count)"
+        $tableFiles | ForEach-Object { Write-Info "    - $($_.Name)" }
+    }
+    else {
+        Write-Info "  ⚠ Tables directory not found at: $tablesDir"
+        if (Test-Path $schemaDirPath) {
+            Write-Info "    Schema directory exists, contents:"
+            Get-ChildItem $schemaDirPath | ForEach-Object { Write-Info "      - $($_.Name)" }
+        }
+        else {
+            Write-Info "    Schema directory not found: $schemaDirPath"
+        }
+    }
+
+    Write-Info ""
+
     # Set environment variables - keep schema name as-is (uppercase)
     $env:FLYWAY_DATASOURCE_URL = "jdbc:oracle:thin:@$DatabaseConnectString"
     $env:FLYWAY_DATASOURCE_USER = $Schema
@@ -337,7 +361,13 @@ displayName = "Target V4.2.0"
     $reportDiffFile = Join-Path $reportsPath "${reportFileName}.diff"
 
     # Run flyway diff in the worktree (at repo root)
+    Write-Info "Current location before Flyway: $(Get-Location)"
+    Write-Info "Worktree path: $worktreePath"
+    Write-Info "Worktree exists: $(Test-Path $worktreePath)"
+    Write-Info "Worktree schema model exists: $(Test-Path (Join-Path $worktreePath "flyway" "schema-model"))"
+
     Push-Location $worktreePath
+    Write-Info "Current location during Flyway: $(Get-Location)"
 
     # Map schema name to environment name in flyway.toml
     # TARGET_V3_9_0 → target_v3_9_0, TARGET_V4_0_0 → target_v4_0_0, etc.
@@ -346,6 +376,8 @@ displayName = "Target V4.2.0"
     # Run flyway diff with schema model as source and target environment as target
     # Specify config file location to ensure it's found
     $flywayTomlRelative = "flyway/flyway.toml"
+    Write-Info "Running: flyway diff -configFiles=$flywayTomlRelative -diff.source=schemaModel -diff.target=$targetEnvironment"
+
     $diffOutput = & flyway diff `
         "-configFiles=$flywayTomlRelative" `
         "-diff.source=schemaModel" `
@@ -354,9 +386,18 @@ displayName = "Target V4.2.0"
 
     $exitCode = $LASTEXITCODE
     Pop-Location
+    Write-Info "Flyway completed with exit code: $exitCode"
 
     # Process results
     Write-Host ""
+    Write-Info "Flyway exit code: $exitCode"
+
+    # Debug: Show Flyway output if there are warnings
+    if ($diffOutput -match "Unable to locate table") {
+        Write-Info "⚠ Flyway warnings detected:"
+        $diffOutput | Where-Object { $_ -match "Unable to locate" } | ForEach-Object { Write-Info "  $_" }
+    }
+
     if ($exitCode -eq 0) {
         Write-Success "No drift detected"
         Write-Info "Schema $Schema matches schema model for version $version perfectly"
