@@ -277,6 +277,7 @@ try {
     # Check if target environments are already defined
     if ($tomlContent -notmatch '\[environments\.target_') {
         Write-Info "Adding target environments to flyway.toml..."
+        Write-Info "  Current flyway.toml file size: $($tomlContent.Length) bytes"
 
         # Append target environments (don't duplicate if they already exist)
         $targetEnvironments = @"
@@ -311,6 +312,15 @@ displayName = "Target V4.2.0"
 "@
 
         Add-Content -Path $flywayTomlPath -Value $targetEnvironments
+
+        # Verify the environments were added
+        $updatedContent = [System.IO.File]::ReadAllText($flywayTomlPath)
+        if ($updatedContent -match '\[environments\.target_v4_1_0\]') {
+            Write-Info "  ✓ Environments successfully added to flyway.toml"
+        }
+        else {
+            Write-Info "  ⚠ WARNING: Environments may not have been added properly"
+        }
     }
 
     # Set environment variables for Flyway
@@ -377,6 +387,18 @@ displayName = "Target V4.2.0"
     # Specify config file location to ensure it's found
     $flywayTomlRelative = "flyway/flyway.toml"
     Write-Info "Running: flyway diff -configFiles=$flywayTomlRelative -diff.source=schemaModel -diff.target=$targetEnvironment"
+    Write-Info ""
+    Write-Info "Debug: Verifying staticDataTables configuration..."
+    $flywayTomlContent = Get-Content -Path (Join-Path (Get-Location) $flywayTomlRelative) -Raw
+    if ($flywayTomlContent -match '(?s)\[\[redgateCompare\.staticDataTables\]\].*?schema = "([^"]+)".*?table = "([^"]+)"') {
+        Write-Info "  Found staticDataTables entries:"
+        [regex]::Matches($flywayTomlContent, '(?s)\[\[redgateCompare\.staticDataTables\]\].*?(?=\[\[|\[|$)') | ForEach-Object {
+            if ($_ -match 'schema = "([^"]+)".*?table = "([^"]+)"') {
+                Write-Info "    - Schema: $($matches[1]), Table: $($matches[2])"
+            }
+        }
+    }
+    Write-Info ""
 
     $diffOutput = & flyway diff `
         "-configFiles=$flywayTomlRelative" `
@@ -390,6 +412,11 @@ displayName = "Target V4.2.0"
 
     # Process results
     Write-Host ""
+    Write-Info "=== FULL FLYWAY OUTPUT ==="
+    $diffOutput | ForEach-Object { Write-Info $_}
+    Write-Info "=== END FLYWAY OUTPUT ==="
+    Write-Host ""
+
     Write-Info "Flyway exit code: $exitCode"
 
     # Check for actual diff operations in the output (not just exit code)
