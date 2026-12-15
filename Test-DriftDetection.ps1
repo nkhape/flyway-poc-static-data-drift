@@ -188,7 +188,8 @@ try {
     #   - FLYWAY_DATASOURCE_URL, FLYWAY_DATASOURCE_USER, FLYWAY_DATASOURCE_PASSWORD
     #   - FLYWAY_REDGATECOMPARE_SCHEMANAMES specifies the schema to compare
     #   - The schema model is automatically used as source
-    $diffOutput = & flyway diff 2>&1
+    $diffOutput = & flyway diff `
+        "-diff.artifactFilename=$artifactFile" 2>&1
 
     $exitCode = $LASTEXITCODE
     Pop-Location
