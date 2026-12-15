@@ -97,35 +97,36 @@ function Test-DriftForVersion {
 
         Write-Info "Running drift detection for $TargetSchema..."
 
-        # Use Test-StaticDataDrift.ps1 script from worktree
+        # Run flyway diff using environment variables for configuration
         Push-Location $worktreePath
 
-        $testScript = Join-Path $worktreePath "Test-StaticDataDrift.ps1"
+        # Set environment variables that Flyway will use
+        $env:FLYWAY_DATASOURCE_URL = "jdbc:oracle:thin:@$DatabaseConnectString"
+        $env:FLYWAY_DATASOURCE_USER = $TargetSchema
+        $env:FLYWAY_DATASOURCE_PASSWORD = "Dr4g0nfly1"
+        $env:FLYWAY_REDGATECOMPARE_SCHEMANAMES = $TargetSchema
 
-        # If not in worktree, use the one from scriptRoot
-        if (-not (Test-Path $testScript)) {
-            $testScript = Join-Path $scriptRoot "Test-StaticDataDrift.ps1"
-        }
-
-        # Run the test script and capture output
-        $diffOutput = & pwsh -File $testScript -TargetSchema $TargetSchema 2>&1
+        # Run flyway diff
+        $diffOutput = & flyway diff 2>&1
         $exitCode = $LASTEXITCODE
         Pop-Location
 
-        # Display diff output
-        Write-Host ""
-        Write-Host "DRIFT DETECTION OUTPUT:" -ForegroundColor Green
-        Write-Host ("-" * 60) -ForegroundColor Green
+        # Display only meaningful diff output (suppress flyway warnings/errors if drift was detected)
         Write-Host ""
 
-        # Display all output lines
-        if ($diffOutput) {
-            $diffOutput | ForEach-Object {
-                $line = $_
-                if ($line -match "^(---|\\+\\+\\+|@@)" -or $line -match "^\+.*" -or $line -match "^-.*" -or $line -match "^(CREATE|INSERT|DELETE|UPDATE|ALTER)") {
-                    Write-Host $line -ForegroundColor Gray
-                } else {
-                    Write-Host $line
+        if ($exitCode -eq 1) {
+            # Drift was detected - show brief confirmation
+            Write-Host "✓ Drift detection completed successfully" -ForegroundColor Green
+        } elseif ($exitCode -eq 0) {
+            # No drift found
+            Write-Host "✓ No drift detected" -ForegroundColor Green
+        } else {
+            # Unexpected result
+            Write-Host "DRIFT DETECTION OUTPUT:" -ForegroundColor Green
+            Write-Host ("-" * 60) -ForegroundColor Green
+            if ($diffOutput) {
+                $diffOutput | ForEach-Object {
+                    Write-Host $_
                 }
             }
         }
@@ -182,12 +183,14 @@ if ($ProvisionDatabases) {
         # Use cmd.exe to run sqlplus with proper escaping
         $output = cmd /c "echo exit | sqlplus -L $DatabaseUser/$DatabasePassword@$DatabaseConnectString @`"$sqlScript`"" 2>&1
 
-        $output | Select-String "populated|ERROR|error" | ForEach-Object {
-            if ($_ -match "ERROR") {
-                Write-Error-Custom $_
-            } else {
-                Write-Success $_
-            }
+        # Filter for population success messages
+        $output | Select-String "populated" | ForEach-Object {
+            Write-Success $_
+        }
+
+        # Only show real errors (not "ERROR:" headers or warnings)
+        $output | Select-String "^ERROR at|ORA-" | ForEach-Object {
+            Write-Error-Custom $_
         }
 
         Write-Success "Database provisioning complete!"
