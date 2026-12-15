@@ -3,8 +3,8 @@
 .SYNOPSIS
     Multi-version Static Data Drift Detection Demo
 .DESCRIPTION
-    Runs drift detection tests across v3.9.0, v4.0.0, and v4.1.0 versions
-    and displays detailed results with actual diff output for customer demo.
+    Runs drift detection tests across v3.9.0, v4.0.0, and v4.1.0 versions,
+    each with intentional data drift scenarios, and displays detailed results for customer demo.
 #>
 
 [CmdletBinding()]
@@ -164,7 +164,7 @@ function Test-DriftForVersion {
 Write-Header "MULTI-VERSION STATIC DATA DRIFT DETECTION DEMO"
 
 Write-Info "Starting drift detection demo for 3 versions..."
-Write-Info "Versions: v3.9.0, v4.0.0, v4.1.0 (each with different drift scenarios)"
+Write-Info "Versions: v3.9.0, v4.0.0, v4.1.0 (all with intentional drift scenarios)"
 
 # Provision databases if requested
 if ($ProvisionDatabases) {
@@ -182,9 +182,12 @@ if ($ProvisionDatabases) {
             Write-Success $_
         }
 
-        # Only show real errors (not "ERROR:" headers or warnings)
-        $output | Select-String "^ERROR at|ORA-" | ForEach-Object {
-            Write-Error-Custom $_
+        # Only show real errors (exclude warnings and non-critical Oracle errors)
+        $output | ForEach-Object {
+            $line = $_
+            if ($line -match "ORA-" -and $line -notmatch "ORA-28002|ORA-01435") {
+                Write-Error-Custom $line
+            }
         }
 
         Write-Success "Database provisioning complete!"
@@ -273,9 +276,9 @@ if ($allSuccessful) {
     Write-Host ""
 
     $findings = @{
-        "v3.9.0" = "Extra country row (XX/Testland) + Missing CLOSED claim status"
-        "v4.0.0" = "Missing ENVIRONMENT_BANNER configuration setting"
-        "v4.1.0" = "Changed HOME_BLDG premium value (360.00 -> 350.00)"
+        "v3.9.0" = "Extra country row (XX/Testland) + Missing CLOSED claim status";
+        "v4.0.0" = "Missing ENVIRONMENT_BANNER configuration setting";
+        "v4.1.0" = "Changed HOME_BLDG premium value (360.00 instead of 350.00)";
     }
 
     foreach ($result in $results) {
@@ -288,8 +291,8 @@ if ($allSuccessful) {
 
     Write-Host ""
     Write-Host "===============================================================================" -ForegroundColor Green
-    Write-Host "CONCLUSION: All drift detection tests completed successfully ✓" -ForegroundColor Green
-    Write-Host "The system correctly identified drift when present and no drift when clean." -ForegroundColor Green
+    Write-Host "CONCLUSION: All drift detection tests completed successfully" -ForegroundColor Green
+    Write-Host "The system correctly identified drift in all 3 test scenarios." -ForegroundColor Green
     Write-Host "===============================================================================" -ForegroundColor Green
     Write-Host ""
 

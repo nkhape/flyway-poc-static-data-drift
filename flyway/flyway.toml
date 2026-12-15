@@ -81,20 +81,20 @@ includeSourceTables = true
 ignoreDateTypeDifferences = false
 
   [[redgateCompare.staticDataTables]]
-  schema = "TARGET_V4_2_0"
+  schema = "TARGET_V4_1_0"
   table = "REF_COUNTRY"
 
   [[redgateCompare.staticDataTables]]
-  schema = "TARGET_V4_2_0"
+  schema = "TARGET_V4_1_0"
   table = "REF_CLAIM_STATUS"
 
   [[redgateCompare.staticDataTables]]
-  schema = "TARGET_V4_2_0"
+  schema = "TARGET_V4_1_0"
   table = "REF_COVERAGE_TYPE"
   excludedColumns = [ "LAST_MODIFIED_DATE", "LAST_MODIFIED_BY", "INTERNAL_NOTES" ]
 
   [[redgateCompare.staticDataTables]]
-  schema = "TARGET_V4_2_0"
+  schema = "TARGET_V4_1_0"
   table = "CFG_SETTING"
   whereClause = "SETTING_SCOPE = 'GLOBAL'"
 

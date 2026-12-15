@@ -1,0 +1,1 @@
+CREATE INDEX TARGET_V4_1_0.ix_claim_policy ON TARGET_V4_1_0.claim(policy_id);
