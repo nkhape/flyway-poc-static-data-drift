@@ -174,11 +174,20 @@ try {
         exit 2
     }
 
+    # Remove hardcoded schema attributes from staticDataTables entries (older git versions have them)
+    # These prevent Flyway from properly locating tables during drift detection
+    if ($tomlContent -match 'schema = "[^"]*"') {
+        Write-Info "Removing hardcoded schema attributes from staticDataTables..."
+        $tomlContent = $tomlContent -replace 'schema = "[^"]*"\s*\n?\s*', ''
+        # Write the cleaned content back to the file
+        [System.IO.File]::WriteAllText($flywayTomlPath, $tomlContent)
+    }
+
     # Check if target environments are already defined
     if ($tomlContent -notmatch '\[environments\.target_') {
         Write-Info "Adding target environments to flyway.toml..."
 
-        # Append target environments if not present
+        # Append target environments (don't duplicate if they already exist)
         $targetEnvironments = @"
 
 [environments.target_v3_9_0]
@@ -276,6 +285,11 @@ All reference data is consistent with version control.
 "@ | Out-File -FilePath $reportTextFile -Encoding UTF8
 
         Write-Info "Report saved: $reportTextFile"
+
+        # Also save raw Flyway output for debugging
+        $diffOutput | Out-File -FilePath $reportDiffFile -Encoding UTF8
+        Write-Info "Raw Flyway output saved: $reportDiffFile"
+
         exit 0
     }
     elseif ($exitCode -eq 1) {
