@@ -413,6 +413,16 @@ displayName = "Target V4.2.0"
                 Write-Info "    - Schema: $($matches[1]), Table: $($matches[2])"
             }
         }
+    } else {
+        Write-Info "  ⚠ No staticDataTables entries found in flyway.toml"
+    }
+
+    # Check schemaModelLocation configuration
+    if ($flywayTomlContent -match 'schemaModelLocation\s*=\s*"([^"]+)"') {
+        Write-Info "  schemaModelLocation: $($matches[1])"
+        $modelPath = Join-Path (Get-Location) $matches[1]
+        Write-Info "  Full path: $modelPath"
+        Write-Info "  Path exists: $(Test-Path $modelPath)"
     }
     Write-Info ""
 
