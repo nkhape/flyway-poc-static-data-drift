@@ -12,6 +12,6 @@
     ["PAYMENT_GATEWAY_URL","https://payments.dev.example.com","ENVIRONMENT","Payment provider endpoint"],
     ["POLICY_GRACE_PERIOD_DAYS","30","GLOBAL","Days after a missed payment before a policy lapses"],
     ["RENEWAL_NOTICE_DAYS","45","GLOBAL","Days before expiry that a renewal notice is sent"],
-    ["SMTP_HOST","mail-dev.example.com","ENVIRONMENT","Outgoing mail server"],
+    ["SMTP_HOST","mail-dev.example.com","ENVIRONMENT","Outgoing mail server"]
   ]
 }

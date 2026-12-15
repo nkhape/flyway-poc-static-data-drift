@@ -8,6 +8,6 @@
     ["MOTOR_COMP","Motor comprehensive","Third party plus damage to your own vehicle","780","Y"],
     ["MOTOR_TPL","Motor third party","Liability cover for damage to others","420","Y"],
     ["PET_BASIC","Pet basic","Vet fees for dogs and cats","160","N"],
-    ["TRAVEL","Travel single trip","Medical and cancellation cover for one trip","95","Y"],
+    ["TRAVEL","Travel single trip","Medical and cancellation cover for one trip","95","Y"]
   ]
 }
