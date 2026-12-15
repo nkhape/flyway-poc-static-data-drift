@@ -157,10 +157,22 @@ try {
 
     # Ensure target environments are defined in flyway.toml for drift detection
     Write-Info "Configuring drift detection environments..."
-    $flywayTomlPath = Join-Path $worktreePath "flyway" "flyway.toml"
+    $flywayDir = Join-Path $worktreePath "flyway"
+    $flywayTomlPath = Join-Path $flywayDir "flyway.toml"
 
-    # Read current flyway.toml
-    $tomlContent = Get-Content $flywayTomlPath -Raw
+    if (-not (Test-Path $flywayTomlPath)) {
+        Write-Error-Custom "flyway.toml not found at: $flywayTomlPath"
+        exit 2
+    }
+
+    # Read current flyway.toml content
+    try {
+        $tomlContent = [System.IO.File]::ReadAllText($flywayTomlPath)
+    }
+    catch {
+        Write-Error-Custom "Failed to read flyway.toml: $_"
+        exit 2
+    }
 
     # Check if target environments are already defined
     if ($tomlContent -notmatch '\[environments\.target_') {
@@ -232,7 +244,13 @@ displayName = "Target V4.2.0"
     $targetEnvironment = $Schema.ToLower()
 
     # Run flyway diff with schema model as source and target environment as target
-    $diffOutput = & flyway diff -diff.source=schemaModel "-diff.target=$targetEnvironment" 2>&1
+    # Specify config file location to ensure it's found
+    $flywayTomlRelative = "flyway/flyway.toml"
+    $diffOutput = & flyway diff `
+        "-configFiles=$flywayTomlRelative" `
+        "-diff.source=schemaModel" `
+        "-diff.target=$targetEnvironment" `
+        2>&1
 
     $exitCode = $LASTEXITCODE
     Pop-Location
