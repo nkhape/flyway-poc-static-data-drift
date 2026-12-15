@@ -174,12 +174,20 @@ try {
         exit 2
     }
 
-    # Remove hardcoded schema attributes from staticDataTables entries (older git versions have them)
-    # These prevent Flyway from properly locating tables during drift detection
+    # Ensure schema attributes in staticDataTables entries match the target environment's schema
+    # These attributes are REQUIRED for Flyway to know which schema's data to compare
+    # Replace any hardcoded schema attributes with the correct target schema name
     if ($tomlContent -match 'schema = "[^"]*"') {
-        Write-Info "Removing hardcoded schema attributes from staticDataTables..."
-        $tomlContent = $tomlContent -replace 'schema = "[^"]*"\s*\n?\s*', ''
-        # Write the cleaned content back to the file
+        Write-Info "Ensuring staticDataTables entries reference the correct schema ($Schema)..."
+        # Replace old schema values with the correct one
+        $tomlContent = $tomlContent -replace 'schema = "[^"]*"', "schema = `"$Schema`""
+        # Write the corrected content back to the file
+        [System.IO.File]::WriteAllText($flywayTomlPath, $tomlContent)
+    }
+    else {
+        # If no schema attribute exists, add it to each staticDataTables entry
+        Write-Info "Adding schema attribute to staticDataTables entries..."
+        $tomlContent = $tomlContent -replace '(\[\[redgateCompare\.staticDataTables\]\])\s*\n(\s*table = )', "`$1`n  schema = `"$Schema`"`n`$2"
         [System.IO.File]::WriteAllText($flywayTomlPath, $tomlContent)
     }
 
