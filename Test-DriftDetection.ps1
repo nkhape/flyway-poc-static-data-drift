@@ -388,6 +388,22 @@ displayName = "Target V4.2.0"
     $flywayTomlRelative = "flyway/flyway.toml"
     Write-Info "Running: flyway diff -configFiles=$flywayTomlRelative -diff.source=schemaModel -diff.target=$targetEnvironment"
     Write-Info ""
+    # Debug: Verify schema model directory and files
+    Write-Info "Debug: Verifying schema model structure..."
+    $schemaModelInWorktree = Join-Path (Get-Location) "flyway/schema-model"
+    $schemaModelExists = Test-Path $schemaModelInWorktree
+    Write-Info "  Schema model directory exists: $schemaModelExists"
+    if ($schemaModelExists) {
+        $schemas = @(Get-ChildItem -Path $schemaModelInWorktree -Directory)
+        Write-Info "  Schemas in model: $($schemas.Count)"
+        $schemas | ForEach-Object {
+            $schemaName = $_.Name
+            $tablesInSchema = @(Get-ChildItem -Path (Join-Path $_.FullName "Tables") -Filter "*.sql" -ErrorAction SilentlyContinue)
+            Write-Info "    - $schemaName has $($tablesInSchema.Count) table definitions"
+        }
+    }
+    Write-Info ""
+
     Write-Info "Debug: Verifying staticDataTables configuration..."
     $flywayTomlContent = Get-Content -Path (Join-Path (Get-Location) $flywayTomlRelative) -Raw
     if ($flywayTomlContent -match '(?s)\[\[redgateCompare\.staticDataTables\]\].*?schema = "([^"]+)".*?table = "([^"]+)"') {
