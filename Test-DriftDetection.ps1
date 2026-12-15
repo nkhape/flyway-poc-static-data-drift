@@ -422,9 +422,23 @@ displayName = "Target V4.2.0"
 
     Write-Info "Flyway exit code: $exitCode"
 
-    # Check for actual diff operations in the output (not just exit code)
-    # Flyway might return 0 even with structural changes, so look for the diff table
-    $hasDiffOperations = $diffOutput -match '\| (Add|Edit|Delete|Rename) \|'
+    # Check for actual diff operations in the output
+    # Look for the diff table rows (more robust than regex on table formatting)
+    # The table shows rows with format: | Id | Change | Object Type | Schema | Name |
+    # Count rows that are not header rows or separator rows
+    $diffTableRows = @($diffOutput | Where-Object {
+        $_ -match '^\|' -and
+        $_ -notmatch '^\+' -and
+        $_ -notmatch 'Id\s+Change' -and
+        $_ -notmatch 'Schema\s+mapped'
+    })
+
+    # Filter to only rows with actual changes (must have | separated columns)
+    $diffTableRows = @($diffTableRows | Where-Object {
+        @($_ -split '\|').Count -gt 4  # Must have multiple columns
+    })
+
+    $hasDiffOperations = $diffTableRows.Count -gt 0
 
     # Debug: Show Flyway output if there are warnings
     if ($diffOutput -match "Unable to locate table") {
@@ -433,7 +447,7 @@ displayName = "Target V4.2.0"
     }
 
     if ($hasDiffOperations) {
-        Write-Info " Drift operations detected in schema model comparison"
+        Write-Info " Drift operations detected: $($diffTableRows.Count) change(s) in schema model comparison"
     }
 
     if ($exitCode -eq 0 -and -not $hasDiffOperations) {

@@ -45,6 +45,7 @@ BEGIN
   v_users(2) := 'TARGET_V3_9_0';
   v_users(3) := 'TARGET_V4_0_0';
   v_users(4) := 'TARGET_V4_1_0';
+  v_users(5) := 'TARGET_V4_2_0';
 
   FOR i IN v_users.FIRST .. v_users.LAST LOOP
     BEGIN
@@ -86,10 +87,11 @@ CREATE USER demo_insurance IDENTIFIED BY "ChangeMe_Demo_123";
 CREATE USER target_v3_9_0 IDENTIFIED BY "ChangeMe_Demo_123";
 CREATE USER target_v4_0_0 IDENTIFIED BY "ChangeMe_Demo_123";
 CREATE USER target_v4_1_0 IDENTIFIED BY "ChangeMe_Demo_123";
+CREATE USER target_v4_2_0 IDENTIFIED BY "ChangeMe_Demo_123";
 
 -- Grant privileges to all users
 DECLARE
-  v_usernames SYS.ODCIVARCHAR2LIST := SYS.ODCIVARCHAR2LIST('DEMO_INSURANCE', 'TARGET_V3_9_0', 'TARGET_V4_0_0', 'TARGET_V4_1_0');
+  v_usernames SYS.ODCIVARCHAR2LIST := SYS.ODCIVARCHAR2LIST('DEMO_INSURANCE', 'TARGET_V3_9_0', 'TARGET_V4_0_0', 'TARGET_V4_1_0', 'TARGET_V4_2_0');
 BEGIN
   FOR i IN 1 .. v_usernames.COUNT LOOP
     EXECUTE IMMEDIATE 'GRANT UNLIMITED TABLESPACE TO ' || v_usernames(i);
