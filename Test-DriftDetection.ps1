@@ -181,10 +181,11 @@ try {
     Push-Location $worktreePath
 
     # Run flyway diff and capture both output and exit code
+    # Note: Parameters with periods must be quoted in PowerShell shell
     $diffOutput = & flyway diff `
-        -diff.source=schemaModel `
-        -diff.target=$Schema `
-        -diff.artifactFilename="$artifactFile" 2>&1
+        "-diff.source=schemaModel" `
+        "-diff.target=$Schema" `
+        "-diff.artifactFilename=$artifactFile" 2>&1
 
     $exitCode = $LASTEXITCODE
     Pop-Location
