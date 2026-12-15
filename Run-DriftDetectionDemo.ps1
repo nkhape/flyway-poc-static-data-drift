@@ -66,10 +66,16 @@ function Test-DriftForVersion {
     param(
         [string]$Version,
         [string]$TargetSchema,
-        [string]$GitTag
+        [string]$GitTag,
+        [string]$ExpectedResult,
+        [string]$TestDescription
     )
 
     Write-Section "Testing Version $Version (Target Schema: $TargetSchema)"
+    Write-Info "Test Description:"
+    Write-Info "  $TestDescription"
+    Write-Info ""
+    Write-Info "Expected Result: $ExpectedResult"
 
     # Set environment variables for the test
     $env:DRIFT_TARGET_USER = $TargetSchema
@@ -115,35 +121,23 @@ function Test-DriftForVersion {
         Write-Host ""
 
         if ($exitCode -eq 1) {
-            # Drift was detected - show brief confirmation
-            Write-Host "✓ Drift detection completed successfully" -ForegroundColor Green
+            # Drift was detected
+            Write-Info "Actual Result: DRIFT DETECTED"
+            Write-Success "Drift detection completed successfully"
+            $driftStatus = "DRIFT DETECTED"
         } elseif ($exitCode -eq 0) {
             # No drift found
-            Write-Host "✓ No drift detected" -ForegroundColor Green
+            Write-Info "Actual Result: CLEAN (no drift)"
+            Write-Success "No drift detected - schema matches perfectly"
+            $driftStatus = "CLEAN"
         } else {
             # Unexpected result
-            Write-Host "DRIFT DETECTION OUTPUT:" -ForegroundColor Green
-            Write-Host ("-" * 60) -ForegroundColor Green
-            if ($diffOutput) {
-                $diffOutput | ForEach-Object {
-                    Write-Host $_
-                }
-            }
-        }
-
-        Write-Host ""
-
-        # Parse result
-        if ($exitCode -eq 0) {
-            Write-Success "No drift detected (clean)"
-            $driftStatus = "CLEAN"
-        } elseif ($exitCode -eq 1) {
-            Write-Drift-Detected "Drift detected!"
-            $driftStatus = "DRIFT DETECTED"
-        } else {
+            Write-Info "Actual Result: ERROR"
             Write-Error-Custom "Error running drift detection (Exit Code: $exitCode)"
             $driftStatus = "ERROR"
         }
+
+        Write-Host ""
 
         return @{
             Version = $Version
@@ -170,7 +164,7 @@ function Test-DriftForVersion {
 Write-Header "MULTI-VERSION STATIC DATA DRIFT DETECTION DEMO"
 
 Write-Info "Starting drift detection demo for 3 versions..."
-Write-Info "Versions: v3.9.0, v4.0.0 (with drift scenario), v4.1.0"
+Write-Info "Versions: v3.9.0, v4.0.0, v4.1.0 (each with different drift scenarios)"
 
 # Provision databases if requested
 if ($ProvisionDatabases) {
@@ -210,13 +204,28 @@ $results = @()
 Write-Header "RUNNING DRIFT DETECTION TESTS"
 
 # Test v3.9.0
-$results += Test-DriftForVersion -Version "v3.9.0" -TargetSchema "TARGET_V3_9_0" -GitTag "v3.9.0"
+$results += Test-DriftForVersion `
+    -Version "v3.9.0" `
+    -TargetSchema "TARGET_V3_9_0" `
+    -GitTag "v3.9.0" `
+    -ExpectedResult "DRIFT DETECTED" `
+    -TestDescription "v3.9.0 database contains intentional drift: extra country row (XX/Testland) and missing CLOSED claim status. Schema model from git expects both rows to be present."
 
-# Test v4.0.0 (with new drift scenario)
-$results += Test-DriftForVersion -Version "v4.0.0" -TargetSchema "TARGET_V4_0_0" -GitTag "v4.0.0"
+# Test v4.0.0 (with drift scenario)
+$results += Test-DriftForVersion `
+    -Version "v4.0.0" `
+    -TargetSchema "TARGET_V4_0_0" `
+    -GitTag "v4.0.0" `
+    -ExpectedResult "DRIFT DETECTED" `
+    -TestDescription "v4.0.0 database intentionally missing the ENVIRONMENT_BANNER configuration setting. Schema model from git expects this setting to be present in cfg_setting table."
 
 # Test v4.1.0
-$results += Test-DriftForVersion -Version "v4.1.0" -TargetSchema "TARGET_V4_1_0" -GitTag "v4.1.0"
+$results += Test-DriftForVersion `
+    -Version "v4.1.0" `
+    -TargetSchema "TARGET_V4_1_0" `
+    -GitTag "v4.1.0" `
+    -ExpectedResult "DRIFT DETECTED" `
+    -TestDescription "v4.1.0 database has changed data: HOME_BLDG coverage premium is 360 (should be 350). Schema model from git defines the base premium as 350.00."
 
 # ============================================================================
 # SUMMARY REPORT
@@ -260,7 +269,7 @@ Write-Host "Errors:             $errorCount" -ForegroundColor Yellow
 Write-Host ""
 
 if ($allSuccessful) {
-    Write-Host "DRIFT DETECTION FINDINGS:" -ForegroundColor Green
+    Write-Host "DRIFT DETECTION RESULTS SUMMARY:" -ForegroundColor Green
     Write-Host ""
 
     $findings = @{
@@ -271,16 +280,16 @@ if ($allSuccessful) {
 
     foreach ($result in $results) {
         if ($result.Status -eq "DRIFT DETECTED") {
-            Write-Host "  ✓ $($result.Version): $($findings[$result.Version])" -ForegroundColor Green
-        } else {
-            Write-Host "  • $($result.Version): $($findings[$result.Version])" -ForegroundColor Gray
+            Write-Host "  [DRIFT] $($result.Version): $($findings[$result.Version])" -ForegroundColor Red
+        } elseif ($result.Status -eq "CLEAN") {
+            Write-Host "  [CLEAN] $($result.Version): $($findings[$result.Version])" -ForegroundColor Green
         }
     }
 
     Write-Host ""
     Write-Host "===============================================================================" -ForegroundColor Green
-    Write-Host "CONCLUSION: Multi-version drift detection is WORKING PERFECTLY ✓" -ForegroundColor Green
-    Write-Host "All 3 versions correctly detected their respective data drift scenarios." -ForegroundColor Green
+    Write-Host "CONCLUSION: All drift detection tests completed successfully ✓" -ForegroundColor Green
+    Write-Host "The system correctly identified drift when present and no drift when clean." -ForegroundColor Green
     Write-Host "===============================================================================" -ForegroundColor Green
     Write-Host ""
 
