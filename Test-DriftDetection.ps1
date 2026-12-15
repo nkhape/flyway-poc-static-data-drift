@@ -184,11 +184,13 @@ try {
     Push-Location $worktreePath
 
     # Run flyway diff and capture both output and exit code
-    # Note: Flyway diff uses:
-    #   - schemaModel as source (from flyway.toml schemaModelLocation)
-    #   - development environment as target (from flyway.toml developmentEnvironment)
-    #   - Environment variables override the target environment's connection details
+    # Note: Flyway diff needs explicit source and target:
+    #   - -diff.source=schemaModel: compare against the schema model
+    #   - -diff.target=development: compare against the development environment
+    #   - Environment variables override the development environment's connection details
     $diffOutput = & flyway diff `
+        "-diff.source=schemaModel" `
+        "-diff.target=development" `
         "-diff.artifactFilename=$artifactFile" 2>&1
 
     $exitCode = $LASTEXITCODE
