@@ -1,0 +1,44 @@
+Drift Detection Report
+======================
+Schema:         TARGET_V4_0_0
+Version:        v4.0.0
+Comparison:     Git schema model vs Oracle database
+Result:         DRIFT DETECTED
+Timestamp:      2026-12-15 17:03:12
+
+The target schema TARGET_V4_0_0 contains data differences from the schema model for version v4.0.0.
+Review the diff output below for details.
+
+--- Flyway Diff Output ---
+Flyway Enterprise Edition 13.12.0-rc3078 by Redgate
+Licensed via: Online Authentication
+
+See release notes here: https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+Source schemas are mapped to target schemas as follows: TARGET_V4_0_0 -> TARGET_V4_0_0
+diff artifact generated: C:\Users\redgate\AppData\Local\Temp\2\flyway.artifact.diff
++-----------------------------+--------+--------------+---------------+-----------------------+
+| Id                          | Change | Object Type  | Schema        | Name                  |
++-----------------------------+--------+--------------+---------------+-----------------------+
+| _Fz2AF3o5mHIQX3ooImsktM4afw | Add    | Data         | TARGET_V4_0_0 | CFG_SETTING           |
+| 0sgsAfnHRcUWH1gh_lIAUwlolTo | Add    | Function     | TARGET_V4_0_0 | FN_CALC_PREMIUM       |
+| .AapTpCej0vdhSmSc3wW4Hf1KoE | Add    | Package      | TARGET_V4_0_0 | PKG_CUSTOMER_UTIL     |
+| WLjNxVaIPBBIlgnRdlisrmxMPV0 | Add    | Package body | TARGET_V4_0_0 | PKG_CUSTOMER_UTIL     |
+| 30t5Mn0WfSATjtRTpWcDuBhV4fo | Add    | Procedure    | TARGET_V4_0_0 | PR_REGISTER_CLAIM     |
+| inrC0mbX_cGDLcHoHFnI2jZ6vwo | Add    | Sequence     | TARGET_V4_0_0 | SEQ_CLAIM_REFERENCE   |
+| m5zpntQ5JWRD5Jv9Zhv1CcW_cQY | Add    | Trigger      | TARGET_V4_0_0 | TRG_POLICY_UPDATED_AT |
+| 6hkcCp1kx2xGVO7KxHQckYaV_E0 | Add    | View         | TARGET_V4_0_0 | V_ACTIVE_POLICY       |
+| lZaMXNiWbQB6k_0P0lM89X4IUrk | Add    | View         | TARGET_V4_0_0 | V_OPEN_CLAIM          |
+| cGqqHfuenCVaPPbnoJSXhSIw7oc | Edit   | Table        | TARGET_V4_0_0 | CFG_SETTING           |
+| MNSr5n3u_MClAvvkcDpi3XPpnPM | Edit   | Table        | TARGET_V4_0_0 | CLAIM                 |
+| NUGX33Twzc_2ppqir4TeVUzrvSY | Edit   | Table        | TARGET_V4_0_0 | CUSTOMER              |
+| hWv6g3.RajFl_YVAQaKhZZ9m2L0 | Edit   | Table        | TARGET_V4_0_0 | POLICY                |
+| oInG7DoG5.Qh39hk.xiyZcvh9fc | Edit   | Table        | TARGET_V4_0_0 | REF_CLAIM_STATUS      |
+| HvzYf7n2OK1QbUAKO1Fc1koRUDM | Edit   | Table        | TARGET_V4_0_0 | REF_COUNTRY           |
+| 8R0MZalv5lHMuTV2HKycXTUVrnk | Edit   | Table        | TARGET_V4_0_0 | REF_COVERAGE_TYPE     |
+| GbWCNLIsR2ldVyxLIq.jvHMiOQ0 | Edit   | Table        | TARGET_V4_0_0 | REF_PREMIUM_BAND      |
++-----------------------------+--------+--------------+---------------+-----------------------+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A more recent version of Flyway is available. Find out more about Flyway 13.14.0 at https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

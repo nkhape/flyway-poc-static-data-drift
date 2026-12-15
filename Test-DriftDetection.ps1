@@ -46,7 +46,9 @@ param(
 
     [string]$DatabaseConnectString = "//localhost:1521/DEV1",
     [string]$Password = "ChangeMe_Demo_123",
-    [string]$RepoPath = (Get-Location).Path
+    [string]$RepoPath = (Get-Location).Path,
+    [switch]$VerboseOutput = $false,
+    [switch]$DataDriftOnly = $true
 )
 
 $ErrorActionPreference = "Continue"
@@ -76,6 +78,13 @@ function Write-Error-Custom {
 function Write-Info {
     param([string]$Message)
     Write-Host "  $Message" -ForegroundColor White
+}
+
+function Write-Verbose-Info {
+    param([string]$Message)
+    if ($VerboseOutput) {
+        Write-Host "  $Message" -ForegroundColor Gray
+    }
 }
 
 function Write-Drift {
@@ -157,7 +166,7 @@ try {
 
     # Fix invalid JSON data files (older git versions have trailing commas in array definitions)
     # This is required for Flyway to parse the data files correctly
-    Write-Info "Validating JSON data files..."
+    Write-Verbose-Info "Validating JSON data files..."
     $schemaModelPath = Join-Path -Path (Join-Path -Path $worktreePath -ChildPath "flyway") -ChildPath "schema-model"
     if (Test-Path -Path $schemaModelPath) {
         $jsonsFixed = 0
@@ -170,30 +179,30 @@ try {
                         $jsonContent = [System.IO.File]::ReadAllText($jsonPath)
                         # Check for and fix trailing commas in JSON arrays (e.g., "value"], -> "value"])
                         if ($jsonContent -match '(\]|")\],(\s*\])') {
-                            Write-Info "  Found invalid JSON in $($_.Name), fixing..."
+                            Write-Verbose-Info "Found invalid JSON in $($_.Name), fixing..."
                             # Remove trailing commas before closing brackets
                             $jsonContent = $jsonContent -replace '(\]|")\],(\s*\])', '$1]$2'
                             # Verify it's now valid JSON
                             $testJson = $jsonContent | ConvertFrom-Json
                             [System.IO.File]::WriteAllText($jsonPath, $jsonContent)
-                            Write-Info "   Fixed JSON: $($_.Name)"
+                            Write-Verbose-Info "Fixed JSON: $($_.Name)"
                             $jsonsFixed++
                         }
                     }
                     catch {
-                        Write-Info "   Could not fix $($_.Name): $_"
+                        Write-Verbose-Info "Could not fix $($_.Name): $_"
                     }
                 }
             }
         }
         if ($jsonsFixed -eq 0) {
-            Write-Info "  All JSON files are valid"
+            Write-Verbose-Info "All JSON files are valid"
         }
     }
 
     # Fix schema information files to have correct schema names for multi-version support
     # Older git tags may have incorrect schema names (e.g., all schemas named DEMO_INSURANCE)
-    Write-Info "Validating schema information files..."
+    Write-Verbose-Info "Validating schema information files..."
     $schemaInfoFixes = 0
 
     # Map directories to their correct schema names
@@ -217,11 +226,11 @@ try {
                     $currentSchemaName = $xmlContent.SchemaInformation.Name
 
                     if ($currentSchemaName -ne $expectedSchemaName) {
-                        Write-Info "  Found schema name mismatch in $dirName"
-                        Write-Info "    Current: $currentSchemaName  Expected: $expectedSchemaName"
+                        Write-Verbose-Info "Found schema name mismatch in $dirName"
+                        Write-Verbose-Info "Current: $currentSchemaName  Expected: $expectedSchemaName"
                         $xmlContent.SchemaInformation.Name = $expectedSchemaName
                         $xmlContent.Save($schemaInfoPath)
-                        Write-Info "   Fixed schema name in $dirName"
+                        Write-Verbose-Info "Fixed schema name in $dirName"
                         $schemaInfoFixes++
                     }
                 }
@@ -252,7 +261,7 @@ try {
     }
 
     # Ensure target environments are defined in flyway.toml for drift detection
-    Write-Info "Configuring drift detection environments..."
+    Write-Verbose-Info "Configuring drift detection environments..."
     $flywayDir = Join-Path $worktreePath "flyway"
     $flywayTomlPath = Join-Path $flywayDir "flyway.toml"
 
@@ -274,10 +283,10 @@ try {
     # The git tags have schemaModelLocation = "schema-model" but it should be "flyway/schema-model"
     # when running from the repository root
     if ($tomlContent -match 'schemaModelLocation\s*=\s*"schema-model"') {
-        Write-Info "Fixing schemaModelLocation path..."
+        Write-Verbose-Info "Fixing schemaModelLocation path..."
         $tomlContent = $tomlContent -replace 'schemaModelLocation\s*=\s*"schema-model"', 'schemaModelLocation = "flyway/schema-model"'
         [System.IO.File]::WriteAllText($flywayTomlPath, $tomlContent)
-        Write-Info "   Updated schemaModelLocation to: flyway/schema-model"
+        Write-Verbose-Info "Updated schemaModelLocation to: flyway/schema-model"
     }
 
     # Schema attributes in staticDataTables are already correct in the git commit
@@ -329,10 +338,10 @@ displayName = "Target V4.2.0"
         # Verify the environments were added
         $updatedContent = [System.IO.File]::ReadAllText($flywayTomlPath)
         if ($updatedContent -match '\[environments\.target_v4_1_0\]') {
-            Write-Info "   Environments successfully added to flyway.toml"
+            Write-Verbose-Info "Environments successfully added to flyway.toml"
         }
         else {
-            Write-Info "   WARNING: Environments may not have been added properly"
+            Write-Verbose-Info "WARNING: Environments may not have been added properly"
         }
     }
 
@@ -450,6 +459,30 @@ displayName = "Target V4.2.0"
         Write-Info " Drift operations detected: $($diffTableRows.Count) change(s) in schema model comparison"
     }
 
+    # Filter to data-only drift if requested
+    $filteredDiffOutput = $diffOutput
+    if ($DataDriftOnly -and $hasDiffOperations) {
+        # Extract just the data drift rows from the diff output
+        $filteredDiffOutput = @()
+        $inTable = $false
+        $diffOutput | ForEach-Object {
+            $line = $_
+            # Include header/separator lines and info lines
+            if ($line -match '^\+---' -or $line -match '^\| Id\s+' -or $line -match 'Source schemas' -or $line -match 'diff artifact') {
+                $filteredDiffOutput += $line
+                $inTable = $true
+            }
+            # Include data rows (those with "Data" in the Object Type column)
+            elseif ($inTable -and $line -match '^\|.*\|\s+(Add|Edit|Delete|Rename)\s+\|\s+Data\s+\|') {
+                $filteredDiffOutput += $line
+            }
+            # Keep empty lines
+            elseif ($line -match '^\s*$') {
+                $filteredDiffOutput += $line
+            }
+        }
+    }
+
     if ($exitCode -eq 0 -and -not $hasDiffOperations) {
         Write-Success "No drift detected"
         Write-Info "Schema $Schema matches schema model for version $version perfectly"
@@ -494,7 +527,7 @@ The target schema $Schema contains data differences from the schema model for ve
 Review the diff output below for details.
 
 --- Flyway Diff Output ---
-$($diffOutput -join "`n")
+$($filteredDiffOutput -join "`n")
 "@ | Out-File -FilePath $reportTextFile -Encoding UTF8
 
         Write-Info "Report saved: $reportTextFile"

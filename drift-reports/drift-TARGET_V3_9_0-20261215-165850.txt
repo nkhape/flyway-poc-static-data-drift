@@ -1,0 +1,21 @@
+﻿Drift Detection Report
+======================
+Schema:         TARGET_V3_9_0
+Version:        v3.9.0
+Comparison:     Git schema model vs Oracle database
+Result:         DRIFT DETECTED
+Timestamp:      2026-12-15 16:58:57
+
+The target schema TARGET_V3_9_0 contains data differences from the schema model for version v3.9.0.
+Review the diff output below for details.
+
+--- Flyway Diff Output ---
+Flyway Enterprise Edition 13.12.0-rc3078 by Redgate
+Licensed via: Offline Permit
+Permit Expires 2027-01-14 (29 days remaining)
+
+See release notes here: https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+Source schemas are mapped to target schemas as follows: TARGET_V3_9_0 -> TARGET_V3_9_0
+ERROR: ORA-00028: your session has been killed: ORA-00028: your session has been killed
+Run with -X to see debug output.
+
