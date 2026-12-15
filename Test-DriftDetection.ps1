@@ -159,8 +159,11 @@ try {
     Write-Info ""
     Write-Info "Running drift detection..."
 
+    # Oracle user is lowercase, but schema name is uppercase
+    $oracleUser = $Schema.ToLower()
+
     $env:FLYWAY_DATASOURCE_URL = "jdbc:oracle:thin:@$DatabaseConnectString"
-    $env:FLYWAY_DATASOURCE_USER = $Schema
+    $env:FLYWAY_DATASOURCE_USER = $oracleUser
     $env:FLYWAY_DATASOURCE_PASSWORD = $Password
     $env:FLYWAY_REDGATECOMPARE_SCHEMANAMES = $Schema
 
