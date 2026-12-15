@@ -198,6 +198,8 @@ try {
 
     # Map directories to their correct schema names
     $schemaNameMap = @{
+        "TARGET_V3_9_0" = "TARGET_V3_9_0"
+        "TARGET_V4_0_0" = "TARGET_V4_0_0"
         "TARGET_V4_1_0" = "TARGET_V4_1_0"
         "TARGET_V4_2_0" = "TARGET_V4_2_0"
         "DEMO_INSURANCE" = "DEMO_INSURANCE"
@@ -232,6 +234,21 @@ try {
 
     if ($schemaInfoFixes -eq 0) {
         Write-Info "  All schema information files are correct"
+        # Show what schema names are configured for transparency
+        Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
+            $dirName = $_.Name
+            if ($schemaNameMap.ContainsKey($dirName)) {
+                $schemaInfoPath = Join-Path $_.FullName "SchemaInformation.xml"
+                if (Test-Path $schemaInfoPath) {
+                    try {
+                        [xml]$xmlContent = Get-Content -Path $schemaInfoPath -Encoding Unicode
+                        $schemaName = $xmlContent.SchemaInformation.Name
+                        Write-Info "    - $dirName has schema name: $schemaName"
+                    }
+                    catch {}
+                }
+            }
+        }
     }
 
     # Ensure target environments are defined in flyway.toml for drift detection
