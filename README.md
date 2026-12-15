@@ -9,19 +9,41 @@ Data drift occurs when reference/lookup data (like configuration settings, statu
 ## Quick Start
 
 ### Prerequisites
-- Flyway Desktop/Enterprise 13.12.0+
-- Oracle database with prepared schemas (TARGET_V3_9_0, TARGET_V4_1_0, etc.)
-- PowerShell 7.0+
-- Git with worktree support
+- **Flyway Enterprise** 13.12.0+ (installed and in PATH)
+- **Oracle Database** 11g+ running and accessible on `//localhost:1521/DEV1`
+- **PowerShell** 7.0+
+- **Git** with worktree support
+- **SQLPlus** for database administration
 
-### Run a Drift Detection
+### Step 1: Set Up Demo Schemas (One-Time)
+First, run the initialization script to create the demo schemas with intentional drift scenarios:
+
 ```powershell
-# Detect drift in v3.9.0 schema
+.\Initialize-DriftEnvironment.ps1
+```
+
+This will:
+- Create 3 Oracle schemas: `TARGET_V3_9_0`, `TARGET_V4_0_0`, `TARGET_V4_1_0`
+- Populate each with baseline data plus intentional drift
+- Display provisioning results
+
+### Step 2: Run Drift Detection
+
+**Option A: Full Demo (All Versions)**
+```powershell
+.\Demo-DataDriftDetection.ps1
+```
+Runs drift detection across all 3 schema versions and displays comprehensive results.
+
+**Option B: Individual Schema Testing**
+```powershell
+# Test v3.9.0 schema
 .\Detect-DataDrift.ps1 -Schema TARGET_V3_9_0
 
-# Detect drift in v4.1.0 schema (more verbose)
+# Test v4.1.0 schema (more verbose)
 .\Detect-DataDrift.ps1 -Schema TARGET_V4_1_0 -VerboseOutput
 ```
+Test drift detection for a single schema and inspect detailed results.
 
 ### View Results
 Check the `drift-reports/` folder for:
@@ -116,18 +138,27 @@ Output: Includes JSON validation and schema info messages
 ```
 Output: Shows all changes including Functions, Triggers, Views, etc.
 
+## Scripts Overview
+
+| Script | Purpose | When to Use |
+|--------|---------|-------------|
+| **Initialize-DriftEnvironment.ps1** | Provision demo schemas in Oracle with drift scenarios | Once at the beginning; run when you need to reset the demo |
+| **Demo-DataDriftDetection.ps1** | Run drift detection across all 3 schema versions | Full demonstration; shows all schemas at once |
+| **Detect-DataDrift.ps1** | Test drift detection for a single schema | Debug/testing; inspect one version in detail |
+
 ## Project Structure
 
 ```
 flyway-poc-static-data-drift/
-├── Detect-DataDrift.ps1        ← Main script (detect drift in one schema)
-├── Demo-DataDriftDetection.ps1 ← Demo script (run across all versions)
-├── Initialize-DriftEnvironment.ps1 ← Setup script (one-time initialization)
-├── drift-reports/              ← Generated reports folder
-├── flyway/                      ← Flyway project configuration
-├── README.md                    ← This file (user guide)
-├── SESSION_SUMMARY.md           ← Full technical context
-└── ARCHITECTURE.md              ← Implementation details
+├── Initialize-DriftEnvironment.ps1 ← Setup script (run first!)
+├── Demo-DataDriftDetection.ps1     ← Full demo (all versions)
+├── Detect-DataDrift.ps1            ← Individual schema testing
+├── drift-reports/                  ← Generated reports (auto-created)
+├── demo-database/                  ← SQL provisioning files
+├── flyway/                          ← Flyway configuration
+├── README.md                        ← This file
+├── SESSION_SUMMARY.md               ← Full technical context
+└── ARCHITECTURE.md                  ← Implementation details
 ```
 
 ## Troubleshooting
@@ -152,27 +183,49 @@ flyway-poc-static-data-drift/
 
 ## Common Scenarios
 
-### "I want to see what changed in v4.1.0"
+### "I'm starting fresh and want to run the demo"
 ```powershell
+# 1. Set up the demo schemas (one-time)
+.\Initialize-DriftEnvironment.ps1
+
+# 2. Run the full demo
+.\Demo-DataDriftDetection.ps1
+```
+
+### "I want to see what changed in one specific version (v4.1.0)"
+```powershell
+# Assumes you've already run Initialize-DriftEnvironment.ps1
 .\Detect-DataDrift.ps1 -Schema TARGET_V4_1_0
+
 # Check drift-reports/ folder
 # Open the .txt file for quick overview
-# Open .artifact file in Flyway Desktop for details
+# Open .artifact file in Flyway Desktop for detailed analysis
 ```
 
 ### "I need to present this to stakeholders"
 ```powershell
+# 1. Ensure schemas are provisioned
+.\Initialize-DriftEnvironment.ps1
+
+# 2. Run the full demo (shows all 3 versions with professional output)
 .\Demo-DataDriftDetection.ps1
-# Runs all versions automatically
-# Shows clean, professional output for each
-# Open .artifact files in Flyway Desktop for interactive exploration
+
+# 3. Show the reports
+# - Open drift-reports/*.txt for summaries
+# - Open drift-reports/*.artifact in Flyway Desktop for interactive exploration
 ```
 
-### "I want to debug what happened"
+### "I want to debug and see all the validation messages"
 ```powershell
 .\Detect-DataDrift.ps1 -Schema TARGET_V4_1_0 -VerboseOutput
 # Check .diff file for raw Flyway output
 # Check .txt file for detailed report
+```
+
+### "I need to reset the demo (re-create the schemas)"
+```powershell
+.\Initialize-DriftEnvironment.ps1
+# This recreates all 3 target schemas with fresh drift scenarios
 ```
 
 ## For Developers
