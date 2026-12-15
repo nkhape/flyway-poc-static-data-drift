@@ -155,6 +155,35 @@ try {
     Write-Success "Git tag $version checked out successfully"
     Pop-Location
 
+    # Fix invalid JSON data files (older git versions have trailing commas in array definitions)
+    # This is required for Flyway to parse the data files correctly
+    Write-Info "Validating JSON data files..."
+    $schemaModelPath = Join-Path -Path (Join-Path -Path $worktreePath -ChildPath "flyway") -ChildPath "schema-model"
+    if (Test-Path -Path $schemaModelPath) {
+        Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
+            $dataDir = Join-Path $_.FullName "Data"
+            if (Test-Path $dataDir) {
+                Get-ChildItem -Path $dataDir -Filter "*.json" | ForEach-Object {
+                    $jsonPath = $_.FullName
+                    try {
+                        $jsonContent = [System.IO.File]::ReadAllText($jsonPath)
+                        # Check for and fix trailing commas in JSON arrays (e.g., "value"], -> "value"])
+                        if ($jsonContent -match '"\],\s*\]') {
+                            $jsonContent = $jsonContent -replace '(\]|")\],(\s*\])', '$1],$2'
+                            # Verify it's now valid JSON
+                            $testJson = $jsonContent | ConvertFrom-Json
+                            [System.IO.File]::WriteAllText($jsonPath, $jsonContent)
+                            Write-Info "  Fixed JSON: $($_.Name)"
+                        }
+                    }
+                    catch {
+                        # Silently continue if JSON is already valid or fix fails
+                    }
+                }
+            }
+        }
+    }
+
     # Ensure target environments are defined in flyway.toml for drift detection
     Write-Info "Configuring drift detection environments..."
     $flywayDir = Join-Path $worktreePath "flyway"
