@@ -15,8 +15,6 @@ param(
     [string]$DatabaseConnectString = "//localhost:1521/DEV1"
 )
 
-$ErrorActionPreference = "Continue"
-
 # Configuration
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $flywayPath = Join-Path $scriptRoot "flyway"
@@ -79,7 +77,7 @@ function Test-DriftForVersion {
 
     # Set environment variables for the test
     $env:DRIFT_TARGET_USER = $TargetSchema
-    $env:DRIFT_TARGET_PASSWORD = "Dr4g0nfly1"
+    $env:DRIFT_TARGET_PASSWORD = $DatabasePassword
 
     $worktreePath = Join-Path ([System.IO.Path]::GetTempPath()) "flyway-$Version"
 
@@ -109,7 +107,7 @@ function Test-DriftForVersion {
         # Set environment variables that Flyway will use
         $env:FLYWAY_DATASOURCE_URL = "jdbc:oracle:thin:@$DatabaseConnectString"
         $env:FLYWAY_DATASOURCE_USER = $TargetSchema
-        $env:FLYWAY_DATASOURCE_PASSWORD = "Dr4g0nfly1"
+        $env:FLYWAY_DATASOURCE_PASSWORD = $DatabasePassword
         $env:FLYWAY_REDGATECOMPARE_SCHEMANAMES = $TargetSchema
 
         # Run flyway diff

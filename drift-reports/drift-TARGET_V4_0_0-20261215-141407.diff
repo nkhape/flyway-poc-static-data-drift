@@ -1,3 +1,0 @@
-ERROR: Invalid flag: -diff
-Shell may cause input parameters containing periods (.) to be misinterpreted - do you need to wrap your parameter in double quotes?
-Run with -X to see debug output.

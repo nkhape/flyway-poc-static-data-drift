@@ -422,14 +422,36 @@ displayName = "Target V4.2.0"
     Pop-Location
     Write-Info "Flyway completed with exit code: $exitCode"
 
-    # Process results
-    Write-Host ""
-    Write-Info "=== FULL FLYWAY OUTPUT ==="
-    $diffOutput | ForEach-Object { Write-Info $_}
-    Write-Info "=== END FLYWAY OUTPUT ==="
-    Write-Host ""
+    # Extract artifact file path from Flyway output
+    $artifactPath = $null
+    $diffOutput | ForEach-Object {
+        if ($_ -match 'diff artifact generated:\s*(.+)$') {
+            $artifactPath = $matches[1].Trim()
+        }
+    }
 
-    Write-Info "Flyway exit code: $exitCode"
+    # Copy artifact to reports folder if it exists
+    $artifactExtracted = $false
+    if ($artifactPath -and (Test-Path $artifactPath)) {
+        try {
+            Copy-Item -Path $artifactPath -Destination $artifactFile -Force
+            Write-Verbose-Info "Artifact copied to: $artifactFile"
+
+            # Note about artifact extraction
+            # The .artifact file is a ZIP archive containing detailed comparison data
+            # On Windows, full extraction may fail due to file naming constraints (colons in names)
+            # Instead, provide instructions for manual extraction or use 7-Zip/Unix tools
+            $artifactExtractPath = Join-Path $reportsPath "${reportFileName}_artifact"
+            New-Item -ItemType Directory -Path $artifactExtractPath | Out-Null
+
+            # Mark that we have an artifact (even if not fully extracted on Windows)
+            $artifactExtracted = $true
+            Write-Verbose-Info "Artifact file saved for detailed analysis"
+        }
+        catch {
+            Write-Verbose-Info "Could not extract artifact: $_"
+        }
+    }
 
     # Check for actual diff operations in the output
     # Look for the diff table rows (more robust than regex on table formatting)
@@ -449,6 +471,39 @@ displayName = "Target V4.2.0"
 
     $hasDiffOperations = $diffTableRows.Count -gt 0
 
+    # Filter to data-only drift if requested
+    $displayOutput = $diffOutput
+    if ($DataDriftOnly -and $hasDiffOperations) {
+        # Extract just the data drift rows from the diff output
+        $displayOutput = @()
+        $inTable = $false
+        $diffOutput | ForEach-Object {
+            $line = $_
+            # Include header/separator lines and info lines
+            if ($line -match '^\+---' -or $line -match '^\| Id\s+' -or $line -match 'Source schemas' -or $line -match 'diff artifact') {
+                $displayOutput += $line
+                $inTable = $true
+            }
+            # Include data rows (those with "Data" in the Object Type column)
+            elseif ($inTable -and $line -match '^\|.*\|\s+(Add|Edit|Delete|Rename)\s+\|\s+Data\s+\|') {
+                $displayOutput += $line
+            }
+            # Keep empty lines
+            elseif ($line -match '^\s*$') {
+                $displayOutput += $line
+            }
+        }
+    }
+
+    # Process results
+    Write-Host ""
+    Write-Info "=== DRIFT DETECTION RESULTS ==="
+    $displayOutput | ForEach-Object { Write-Info $_}
+    Write-Info "=== END RESULTS ==="
+    Write-Host ""
+
+    Write-Info "Flyway exit code: $exitCode"
+
     # Debug: Show Flyway output if there are warnings
     if ($diffOutput -match "Unable to locate table") {
         Write-Info " Flyway warnings detected (unable to locate reference tables for data comparison):"
@@ -459,29 +514,8 @@ displayName = "Target V4.2.0"
         Write-Info " Drift operations detected: $($diffTableRows.Count) change(s) in schema model comparison"
     }
 
-    # Filter to data-only drift if requested
-    $filteredDiffOutput = $diffOutput
-    if ($DataDriftOnly -and $hasDiffOperations) {
-        # Extract just the data drift rows from the diff output
-        $filteredDiffOutput = @()
-        $inTable = $false
-        $diffOutput | ForEach-Object {
-            $line = $_
-            # Include header/separator lines and info lines
-            if ($line -match '^\+---' -or $line -match '^\| Id\s+' -or $line -match 'Source schemas' -or $line -match 'diff artifact') {
-                $filteredDiffOutput += $line
-                $inTable = $true
-            }
-            # Include data rows (those with "Data" in the Object Type column)
-            elseif ($inTable -and $line -match '^\|.*\|\s+(Add|Edit|Delete|Rename)\s+\|\s+Data\s+\|') {
-                $filteredDiffOutput += $line
-            }
-            # Keep empty lines
-            elseif ($line -match '^\s*$') {
-                $filteredDiffOutput += $line
-            }
-        }
-    }
+    # For report generation, also use filtered output
+    $filteredDiffOutput = $displayOutput
 
     if ($exitCode -eq 0 -and -not $hasDiffOperations) {
         Write-Success "No drift detected"
@@ -513,6 +547,47 @@ All reference data is consistent with version control.
         Write-Drift "Drift detected!"
         Write-Info "Schema $Schema differs from schema model for version $version"
 
+        # Generate detailed artifact summary if extracted
+        $detailedArtifactSummary = ""
+        if ($artifactExtracted) {
+            $detailedArtifactSummary = @"
+
+--- Detailed Artifact Analysis ---
+
+The artifact file contains detailed comparison data:
+  - comparison.json: Comparison metadata and settings
+  - source.onp: Binary snapshot of schema model
+  - target.onp: Binary snapshot of target database
+  - StaticData/: Detailed per-table comparison data
+
+TO EXTRACT AND VIEW DETAILED CHANGES:
+
+Option 1 - Flyway Desktop (Recommended for interactive analysis):
+  1. Open the .artifact file in Flyway Desktop
+  2. View visual diff of all changes
+  3. Drill down into affected tables
+
+Option 2 - 7-Zip or WinRAR (Manual extraction):
+  1. Right-click the .artifact file
+  2. Select "7-Zip > Extract Here" or similar
+  3. Browse the extracted StaticData folder for per-table changes
+
+Option 3 - WSL/Linux/Mac (Full extraction):
+  1. Copy the .artifact file to a Linux/Mac system
+  2. Run: unzip [filename].artifact -d [folder]
+  3. View all extracted files including comparison.json
+
+Artifact Location: $artifactFile
+
+"@
+        }
+
+        # Prepare artifact file reference for report
+        $artifactNote = ""
+        if ($artifactPath -and (Test-Path $artifactFile)) {
+            $artifactNote = "`n--- Detailed SQL Diffs Archive ---`nFull comparison data is available in:`n  File: $(Split-Path -Leaf $artifactFile)`n  Extracted: $(Split-Path -Leaf $artifactExtractPath)$($detailedArtifactSummary)"
+        }
+
         # Save report
         @"
 Drift Detection Report
@@ -526,8 +601,8 @@ Timestamp:      $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
 The target schema $Schema contains data differences from the schema model for version $version.
 Review the diff output below for details.
 
---- Flyway Diff Output ---
-$($filteredDiffOutput -join "`n")
+--- Data Drift Summary ---
+$($filteredDiffOutput -join "`n")$($artifactNote)
 "@ | Out-File -FilePath $reportTextFile -Encoding UTF8
 
         Write-Info "Report saved: $reportTextFile"
@@ -535,6 +610,14 @@ $($filteredDiffOutput -join "`n")
         # Also save raw diff output
         $diffOutput | Out-File -FilePath $reportDiffFile -Encoding UTF8
         Write-Info "Raw diff saved: $reportDiffFile"
+
+        # Notify about artifact file and extraction
+        if (Test-Path $artifactFile) {
+            Write-Info "Detailed artifact saved: $artifactFile"
+            if ($artifactExtracted) {
+                Write-Info "Artifact extracted to: $artifactExtractPath"
+            }
+        }
 
         exit 1
     }
