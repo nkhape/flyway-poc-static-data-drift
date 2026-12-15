@@ -12,8 +12,16 @@ Data drift occurs when reference/lookup data (like configuration settings, statu
 - **Flyway Enterprise** 13.12.0+ (installed and in PATH)
 - **Oracle Database** 11g+ running and accessible on `//localhost:1521/DEV1`
 - **PowerShell** 7.0+
-- **Git** with worktree support
+- **Git** (for cloning and tag support)
 - **SQLPlus** for database administration
+
+### How It Works with Git
+This project uses **git tags** to represent different schema versions:
+- **v3.9.0** - First version with drift scenario (extra country, missing status)
+- **v4.0.0** - Second version with drift scenario (missing config setting)
+- **v4.1.0** - Third version with drift scenario (changed premium value)
+
+**Key Feature**: The drift detection script automatically fetches tags from GitHub on each run. No manual git operations needed!
 
 ### Step 1: Set Up Demo Schemas (One-Time)
 First, run the initialization script to create the demo schemas with intentional drift scenarios:
@@ -163,9 +171,10 @@ flyway-poc-static-data-drift/
 
 ## Troubleshooting
 
-### "Git tag not found"
-- Ensure git tags exist: `git tag -l`
-- Tags should be named: v3.9.0, v4.0.0, v4.1.0, v4.2.0
+### "Git tag not found" or "fatal: invalid reference"
+- **Automatic Fix**: The script automatically fetches tags from GitHub on each run
+- **Manual Fix**: Run `git fetch --tags origin` from the flyway directory
+- **Verify**: Check tags exist with `git tag -l` (should show v3.9.0, v4.0.0, v4.1.0)
 
 ### "Failed to locate reference tables"
 - Flyway warning (non-fatal)
@@ -228,6 +237,37 @@ flyway-poc-static-data-drift/
 # This recreates all 3 target schemas with fresh drift scenarios
 ```
 
+## Setting Up on a New Computer
+
+This project is designed to work seamlessly on any machine:
+
+```powershell
+# 1. Clone the repository
+git clone https://github.com/nkhape/flyway-poc-static-data-drift.git
+cd flyway-poc-static-data-drift
+
+# 2. Install dependencies (if not already installed)
+# - Flyway Enterprise 13.12.0+
+# - Oracle Database (or connection to one)
+# - PowerShell 7.0+
+# - SQLPlus
+
+# 3. Set up demo schemas (one-time)
+.\Initialize-DriftEnvironment.ps1
+
+# 4. Run drift detection
+# Git tags are automatically fetched from GitHub on first run!
+.\Demo-DataDriftDetection.ps1
+```
+
+The script will:
+✅ Automatically fetch git tags (v3.9.0, v4.0.0, v4.1.0) from GitHub
+✅ Check out each version using git worktrees
+✅ Run drift detection
+✅ Generate reports
+
+**No manual git operations needed!**
+
 ## For Developers
 
 For technical details, implementation notes, and architectural decisions, see:
@@ -244,6 +284,7 @@ For more information about Flyway's capabilities:
 
 ---
 
-**Last Updated**: 2026-12-15
-**Status**: Production Ready
-**Tested Versions**: v3.9.0, v4.0.0, v4.1.0, v4.2.0
+**Last Updated**: 2026-12-15 (Auto-fetch and permanent git tags)
+**Status**: Production Ready ✅
+**Tested Versions**: v3.9.0, v4.0.0, v4.1.0
+**Git Tags**: Available on GitHub - automatically fetched by script

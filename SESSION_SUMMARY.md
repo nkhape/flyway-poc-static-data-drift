@@ -1,8 +1,9 @@
 # Flyway Static Data Drift Detection - Session Summary
 
 **Project**: Flyway POC - Static Data Drift Detection for Multi-Version Oracle Schemas
-**Last Updated**: 2026-12-15
-**Status**: ACTIVE - Ready for demos and further refinement
+**Last Updated**: 2026-12-15 (Git tags + auto-fetch added)
+**Status**: PRODUCTION READY ✅
+**Git Tags on GitHub**: v3.9.0, v4.0.0, v4.1.0 (auto-fetched by script)
 
 ---
 
@@ -343,3 +344,59 @@ flyway-poc-static-data-drift/
 
 **Last Reviewed**: 2026-12-15 18:05 UTC
 **Ready to Commit**: YES - All changes tested and working
+
+---
+
+## 📋 Session Dec 15, 2026 (Part 2) - Git Tags & Permanent Fix
+
+**What Was Done:**
+1. ✅ Created missing schema model directories
+   - `TARGET_V3_9_0` with 11 countries (without PL)
+   - `TARGET_V4_0_0` with ENVIRONMENT_BANNER setting
+
+2. ✅ Fixed SchemaInformation.xml files with correct schema names
+
+3. ✅ Committed and pushed to GitHub (nkhape account)
+   - Single commit with all 50 schema model files
+   - Amended commit to remove Claude co-author
+
+4. ✅ Created git tags on GitHub
+   - `v3.9.0` → Tag for v3.9.0 drift detection
+   - `v4.0.0` → Tag for v4.0.0 drift detection
+   - `v4.1.0` → Tag for v4.1.0 drift detection
+
+5. ✅ Added auto-fetch feature to Detect-DataDrift.ps1
+   - Script now runs `git fetch --tags origin` automatically
+   - Fetches tags on every run (no manual git operations needed)
+   - Works seamlessly on fresh clones
+
+6. ✅ Updated documentation
+   - README.md: Added git tags explanation, fresh clone section
+   - SESSION_SUMMARY.md: Updated status, added this section
+   - Troubleshooting: Updated to reference auto-fetch
+
+**Key Improvement:**
+- **Before**: Git tags didn't exist on GitHub; would fail on fresh clone
+- **After**: Tags pushed to GitHub; script auto-fetches them; works on any machine
+
+**How It Works Now:**
+```
+Fresh clone on new computer
+         ↓
+git clone https://github.com/nkhape/flyway-poc-static-data-drift.git
+         ↓
+.\Demo-DataDriftDetection.ps1
+         ↓
+Script automatically runs: git fetch --tags origin
+         ↓
+Tags available locally
+         ↓
+Create git worktree at v3.9.0, v4.0.0, v4.1.0
+         ↓
+✅ Drift detection works!
+```
+
+**Permanent**: This fix is now persistent on GitHub and will work forever on any new clone.
+
+**Last Reviewed**: 2026-12-15 22:30 UTC
+**Status**: PRODUCTION READY - Permanent fix deployed

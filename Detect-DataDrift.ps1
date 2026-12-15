@@ -149,6 +149,17 @@ try {
         Remove-Item -Recurse -Force $worktreePath -ErrorAction SilentlyContinue | Out-Null
     }
 
+    # Ensure git tags are available from remote repository
+    Write-Verbose-Info "Fetching git tags from remote repository..."
+    Push-Location $flywayPath
+    $fetchOutput = git fetch --tags origin 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error-Custom "Warning: Failed to fetch tags from remote"
+        Write-Verbose-Info $fetchOutput
+        # Continue anyway - tags might be available locally
+    }
+    Pop-Location
+
     Write-Info "Checking out git tag: $version..."
     Push-Location $flywayPath
 
