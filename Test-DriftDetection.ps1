@@ -160,6 +160,7 @@ try {
     Write-Info "Validating JSON data files..."
     $schemaModelPath = Join-Path -Path (Join-Path -Path $worktreePath -ChildPath "flyway") -ChildPath "schema-model"
     if (Test-Path -Path $schemaModelPath) {
+        $jsonsFixed = 0
         Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
             $dataDir = Join-Path $_.FullName "Data"
             if (Test-Path $dataDir) {
@@ -168,20 +169,69 @@ try {
                     try {
                         $jsonContent = [System.IO.File]::ReadAllText($jsonPath)
                         # Check for and fix trailing commas in JSON arrays (e.g., "value"], -> "value"])
-                        if ($jsonContent -match '"\],\s*\]') {
-                            $jsonContent = $jsonContent -replace '(\]|")\],(\s*\])', '$1],$2'
+                        if ($jsonContent -match '(\]|")\],(\s*\])') {
+                            Write-Info "  Found invalid JSON in $($_.Name), fixing..."
+                            # Remove trailing commas before closing brackets
+                            $jsonContent = $jsonContent -replace '(\]|")\],(\s*\])', '$1]$2'
                             # Verify it's now valid JSON
                             $testJson = $jsonContent | ConvertFrom-Json
                             [System.IO.File]::WriteAllText($jsonPath, $jsonContent)
-                            Write-Info "  Fixed JSON: $($_.Name)"
+                            Write-Info "  ✓ Fixed JSON: $($_.Name)"
+                            $jsonsFixed++
                         }
                     }
                     catch {
-                        # Silently continue if JSON is already valid or fix fails
+                        Write-Info "  ⚠ Could not fix $($_.Name): $_"
                     }
                 }
             }
         }
+        if ($jsonsFixed -eq 0) {
+            Write-Info "  All JSON files are valid"
+        }
+    }
+
+    # Fix schema information files to have correct schema names for multi-version support
+    # Older git tags may have incorrect schema names (e.g., all schemas named DEMO_INSURANCE)
+    Write-Info "Validating schema information files..."
+    $schemaInfoFixes = 0
+
+    # Map directories to their correct schema names
+    $schemaNameMap = @{
+        "TARGET_V4_1_0" = "TARGET_V4_1_0"
+        "TARGET_V4_2_0" = "TARGET_V4_2_0"
+        "DEMO_INSURANCE" = "DEMO_INSURANCE"
+    }
+
+    Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
+        $dirName = $_.Name
+        if ($schemaNameMap.ContainsKey($dirName)) {
+            $expectedSchemaName = $schemaNameMap[$dirName]
+            $schemaInfoPath = Join-Path $_.FullName "SchemaInformation.xml"
+
+            if (Test-Path $schemaInfoPath) {
+                try {
+                    [xml]$xmlContent = Get-Content -Path $schemaInfoPath -Encoding Unicode
+                    $currentSchemaName = $xmlContent.SchemaInformation.Name
+
+                    if ($currentSchemaName -ne $expectedSchemaName) {
+                        Write-Info "  Found schema name mismatch in $dirName"
+                        Write-Info "    Current: $currentSchemaName → Expected: $expectedSchemaName"
+                        $xmlContent.SchemaInformation.Name = $expectedSchemaName
+                        $xmlContent.Save($schemaInfoPath)
+                        Write-Info "  ✓ Fixed schema name in $dirName"
+                        $schemaInfoFixes++
+                    }
+                }
+                catch {
+                    Write-Info "  ⚠ Could not fix schema info in $dirName`: $_"
+                }
+            }
+        }
+    }
+
+    if ($schemaInfoFixes -eq 0) {
+        Write-Info "  All schema information files are correct"
     }
 
     # Ensure target environments are defined in flyway.toml for drift detection
