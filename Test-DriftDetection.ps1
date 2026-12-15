@@ -392,13 +392,21 @@ displayName = "Target V4.2.0"
     Write-Host ""
     Write-Info "Flyway exit code: $exitCode"
 
+    # Check for actual diff operations in the output (not just exit code)
+    # Flyway might return 0 even with structural changes, so look for the diff table
+    $hasDiffOperations = $diffOutput -match '\| (Add|Edit|Delete|Rename) \|'
+
     # Debug: Show Flyway output if there are warnings
     if ($diffOutput -match "Unable to locate table") {
-        Write-Info "⚠ Flyway warnings detected:"
+        Write-Info "⚠ Flyway warnings detected (unable to locate reference tables for data comparison):"
         $diffOutput | Where-Object { $_ -match "Unable to locate" } | ForEach-Object { Write-Info "  $_" }
     }
 
-    if ($exitCode -eq 0) {
+    if ($hasDiffOperations) {
+        Write-Info "⚠ Drift operations detected in schema model comparison"
+    }
+
+    if ($exitCode -eq 0 -and -not $hasDiffOperations) {
         Write-Success "No drift detected"
         Write-Info "Schema $Schema matches schema model for version $version perfectly"
 
@@ -424,7 +432,7 @@ All reference data is consistent with version control.
 
         exit 0
     }
-    elseif ($exitCode -eq 1) {
+    elseif ($hasDiffOperations -or $exitCode -eq 1) {
         Write-Drift "Drift detected!"
         Write-Info "Schema $Schema differs from schema model for version $version"
 
