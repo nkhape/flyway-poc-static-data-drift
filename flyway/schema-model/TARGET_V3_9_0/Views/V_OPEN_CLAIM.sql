@@ -1,4 +1,4 @@
-CREATE OR REPLACE FORCE VIEW TARGET_V4_1_0.v_open_claim (claim_reference,policy_number,status_name,incident_date,claimed_amount) AS
+CREATE OR REPLACE FORCE VIEW TARGET_V3_9_0.v_open_claim (claim_reference,policy_number,status_name,incident_date,claimed_amount) AS
 SELECT cl.claim_reference,
        p.policy_number,
        s.status_name,

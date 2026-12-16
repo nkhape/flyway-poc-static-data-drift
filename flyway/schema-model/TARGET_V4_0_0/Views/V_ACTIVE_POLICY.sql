@@ -1,4 +1,4 @@
-CREATE OR REPLACE FORCE VIEW TARGET_V4_1_0.v_active_policy (policy_number,customer_name,coverage_name,annual_premium,end_date) AS
+CREATE OR REPLACE FORCE VIEW TARGET_V4_0_0.v_active_policy (policy_number,customer_name,coverage_name,annual_premium,end_date) AS
 SELECT p.policy_number,
        c.first_name || ' ' || c.last_name AS customer_name,
        ct.coverage_name,

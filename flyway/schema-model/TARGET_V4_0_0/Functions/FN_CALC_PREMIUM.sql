@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION TARGET_V4_1_0.fn_calc_premium (
+CREATE OR REPLACE FUNCTION TARGET_V4_0_0.fn_calc_premium (
   p_coverage_code IN VARCHAR2,
   p_age           IN NUMBER
 ) RETURN NUMBER

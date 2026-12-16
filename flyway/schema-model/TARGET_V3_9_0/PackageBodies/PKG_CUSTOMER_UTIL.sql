@@ -1,4 +1,4 @@
-CREATE OR REPLACE PACKAGE BODY TARGET_V4_1_0.pkg_customer_util AS
+CREATE OR REPLACE PACKAGE BODY TARGET_V3_9_0.pkg_customer_util AS
 
   FUNCTION full_name (p_customer_id IN NUMBER) RETURN VARCHAR2 IS
     v_name VARCHAR2(100);

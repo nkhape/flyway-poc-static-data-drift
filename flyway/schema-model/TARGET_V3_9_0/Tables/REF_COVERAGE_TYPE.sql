@@ -1,4 +1,4 @@
-CREATE TABLE TARGET_V4_1_0.ref_coverage_type (
+CREATE TABLE TARGET_V3_9_0.ref_coverage_type (
   coverage_code VARCHAR2(20 BYTE) NOT NULL,
   coverage_name VARCHAR2(60 BYTE) NOT NULL,
   description VARCHAR2(200 BYTE),
@@ -9,4 +9,4 @@ CREATE TABLE TARGET_V4_1_0.ref_coverage_type (
   internal_notes VARCHAR2(200 BYTE),
   CONSTRAINT pk_ref_coverage_type PRIMARY KEY (coverage_code)
 );
-COMMENT ON TABLE TARGET_V4_1_0.ref_coverage_type IS 'Static data. Products on offer. Audit columns and internal notes are candidates for a vertical (column) filter.';
+COMMENT ON TABLE TARGET_V3_9_0.ref_coverage_type IS 'Static data. Products on offer. Audit columns and internal notes are candidates for a vertical (column) filter.';

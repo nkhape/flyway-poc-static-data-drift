@@ -1,4 +1,4 @@
-CREATE OR REPLACE PROCEDURE TARGET_V4_1_0.pr_register_claim (
+CREATE OR REPLACE PROCEDURE TARGET_V3_9_0.pr_register_claim (
   p_policy_id      IN  NUMBER,
   p_incident_date  IN  DATE,
   p_claimed_amount IN  NUMBER,
