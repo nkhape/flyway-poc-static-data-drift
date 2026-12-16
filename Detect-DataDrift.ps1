@@ -152,7 +152,7 @@ try {
     # Ensure git tags are available from remote repository
     Write-Verbose-Info "Fetching git tags from remote repository..."
     Push-Location $flywayPath
-    $fetchOutput = git fetch --tags origin 2>&1
+    $fetchOutput = git fetch --tags --force origin 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Error-Custom "Warning: Failed to fetch tags from remote"
         Write-Verbose-Info $fetchOutput
@@ -211,64 +211,60 @@ try {
         }
     }
 
-    # Fix schema information files to have correct schema names for multi-version support
-    # Older git tags may have incorrect schema names (e.g., all schemas named DEMO_INSURANCE)
-    Write-Verbose-Info "Validating schema information files..."
-    $schemaInfoFixes = 0
+    # Clean up schema model directories to only include the target version
+    # When all schema directories are present, Flyway gets confused about which one to use
+    # Keep only the schema directory for this specific version
+    Write-Verbose-Info "Cleaning up schema directories..."
 
-    # Map directories to their correct schema names
-    $schemaNameMap = @{
+    $schemaDirectoriesToKeep = @{
         "TARGET_V3_9_0" = "TARGET_V3_9_0"
         "TARGET_V4_0_0" = "TARGET_V4_0_0"
         "TARGET_V4_1_0" = "TARGET_V4_1_0"
         "TARGET_V4_2_0" = "TARGET_V4_2_0"
-        "DEMO_INSURANCE" = "DEMO_INSURANCE"
     }
 
+    # Determine which schema directory to keep based on target schema
+    $schemaToKeep = $Schema
+    Write-Verbose-Info "Target schema: $Schema"
+
+    # First, fix any schema name mismatches in SchemaInformation.xml files
+    Write-Verbose-Info "Validating schema information files..."
     Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
         $dirName = $_.Name
-        if ($schemaNameMap.ContainsKey($dirName)) {
-            $expectedSchemaName = $schemaNameMap[$dirName]
+        if ($schemaDirectoriesToKeep.ContainsKey($dirName)) {
             $schemaInfoPath = Join-Path $_.FullName "SchemaInformation.xml"
-
             if (Test-Path $schemaInfoPath) {
                 try {
                     [xml]$xmlContent = Get-Content -Path $schemaInfoPath -Encoding Unicode
                     $currentSchemaName = $xmlContent.SchemaInformation.Name
-
-                    if ($currentSchemaName -ne $expectedSchemaName) {
-                        Write-Verbose-Info "Found schema name mismatch in $dirName"
-                        Write-Verbose-Info "Current: $currentSchemaName  Expected: $expectedSchemaName"
-                        $xmlContent.SchemaInformation.Name = $expectedSchemaName
+                    # Ensure the schema name matches the directory name
+                    if ($currentSchemaName -ne $dirName) {
+                        Write-Verbose-Info "Fixing schema name in $dirName from '$currentSchemaName' to '$dirName'"
+                        $xmlContent.SchemaInformation.Name = $dirName
                         $xmlContent.Save($schemaInfoPath)
-                        Write-Verbose-Info "Fixed schema name in $dirName"
-                        $schemaInfoFixes++
                     }
                 }
                 catch {
-                    Write-Info "   Could not fix schema info in $dirName`: $_"
+                    Write-Verbose-Info "Could not fix schema info in $dirName`: $_"
                 }
             }
         }
     }
 
-    if ($schemaInfoFixes -eq 0) {
-        Write-Info "  All schema information files are correct"
-        # Show what schema names are configured for transparency
-        Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
-            $dirName = $_.Name
-            if ($schemaNameMap.ContainsKey($dirName)) {
-                $schemaInfoPath = Join-Path $_.FullName "SchemaInformation.xml"
-                if (Test-Path $schemaInfoPath) {
-                    try {
-                        [xml]$xmlContent = Get-Content -Path $schemaInfoPath -Encoding Unicode
-                        $schemaName = $xmlContent.SchemaInformation.Name
-                        Write-Info "    - $dirName has schema name: $schemaName"
-                    }
-                    catch {}
-                }
-            }
+    # Remove all schema directories EXCEPT the one we need
+    Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
+        $dirName = $_.Name
+        # Keep the target schema directory and DEMO_INSURANCE (if it exists)
+        if ($dirName -ne $schemaToKeep -and $dirName -ne "DEMO_INSURANCE" -and $schemaDirectoriesToKeep.ContainsKey($dirName)) {
+            Write-Verbose-Info "Removing unnecessary schema directory: $dirName"
+            Remove-Item -Path $_.FullName -Recurse -Force
         }
+    }
+
+    # Show remaining schema directories
+    Write-Verbose-Info "Schema model now contains:"
+    Get-ChildItem -Path $schemaModelPath -Directory | ForEach-Object {
+        Write-Verbose-Info "  - $($_.Name)"
     }
 
     # Ensure target environments are defined in flyway.toml for drift detection
@@ -307,52 +303,34 @@ try {
     # Reload tomlContent after modifications
     $tomlContent = [System.IO.File]::ReadAllText($flywayTomlPath)
 
-    # Check if target environments are already defined
-    if ($tomlContent -notmatch '\[environments\.target_') {
-        Write-Info "Adding target environments to flyway.toml..."
+    # Build target environment name from schema name (lowercase)
+    $targetEnvironmentName = $Schema.ToLower()
+
+    # Check if this specific target environment is already defined
+    if ($tomlContent -notmatch "\[environments\.$targetEnvironmentName\]") {
+        Write-Info "Adding target environment to flyway.toml for $Schema..."
         Write-Info "  Current flyway.toml file size: $($tomlContent.Length) bytes"
 
-        # Append target environments (don't duplicate if they already exist)
-        $targetEnvironments = @"
+        # Append ONLY the target environment for this specific schema version
+        $targetEnvironment = @"
 
-[environments.target_v3_9_0]
+[environments.$targetEnvironmentName]
 url = "jdbc:oracle:thin:@$DatabaseConnectString"
-user = "TARGET_V3_9_0"
+user = "$Schema"
 password = "$Password"
-schemas = [ "TARGET_V3_9_0" ]
-displayName = "Target V3.9.0"
-
-[environments.target_v4_0_0]
-url = "jdbc:oracle:thin:@$DatabaseConnectString"
-user = "TARGET_V4_0_0"
-password = "$Password"
-schemas = [ "TARGET_V4_0_0" ]
-displayName = "Target V4.0.0"
-
-[environments.target_v4_1_0]
-url = "jdbc:oracle:thin:@$DatabaseConnectString"
-user = "TARGET_V4_1_0"
-password = "$Password"
-schemas = [ "TARGET_V4_1_0" ]
-displayName = "Target V4.1.0"
-
-[environments.target_v4_2_0]
-url = "jdbc:oracle:thin:@$DatabaseConnectString"
-user = "TARGET_V4_2_0"
-password = "$Password"
-schemas = [ "TARGET_V4_2_0" ]
-displayName = "Target V4.2.0"
+schemas = [ "$Schema" ]
+displayName = "Target $version"
 "@
 
-        Add-Content -Path $flywayTomlPath -Value $targetEnvironments
+        Add-Content -Path $flywayTomlPath -Value $targetEnvironment
 
-        # Verify the environments were added
+        # Verify the environment was added
         $updatedContent = [System.IO.File]::ReadAllText($flywayTomlPath)
-        if ($updatedContent -match '\[environments\.target_v4_1_0\]') {
-            Write-Verbose-Info "Environments successfully added to flyway.toml"
+        if ($updatedContent -match "\[environments\.$targetEnvironmentName\]") {
+            Write-Verbose-Info "Environment for $Schema successfully added to flyway.toml"
         }
         else {
-            Write-Verbose-Info "WARNING: Environments may not have been added properly"
+            Write-Verbose-Info "WARNING: Environment may not have been added properly"
         }
     }
 
