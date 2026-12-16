@@ -101,23 +101,9 @@ password = "ChangeMe_Demo_123"
 schemas = [ "DEMO_INSURANCE" ]
 displayName = "Development database"
 
-[environments.target_v3_9_0]
+[environments.shadow]
 url = "jdbc:oracle:thin:@//localhost:1521/DEV1"
-user = "TARGET_V3_9_0"
+user = "demo_insurance"
 password = "ChangeMe_Demo_123"
-schemas = [ "TARGET_V3_9_0" ]
-displayName = "Target V3.9.0"
-
-[environments.target_v4_0_0]
-url = "jdbc:oracle:thin:@//localhost:1521/DEV1"
-user = "TARGET_V4_0_0"
-password = "ChangeMe_Demo_123"
-schemas = [ "TARGET_V4_0_0" ]
-displayName = "Target V4.0.0"
-
-[environments.target_v4_1_0]
-url = "jdbc:oracle:thin:@//localhost:1521/DEV1"
-user = "TARGET_V4_1_0"
-password = "ChangeMe_Demo_123"
-schemas = [ "TARGET_V4_1_0" ]
-displayName = "Target V4.1.0"
+schemas = [ "DEMO_INSURANCE" ]
+displayName = "Shadow database"
