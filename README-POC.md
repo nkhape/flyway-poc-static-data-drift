@@ -30,6 +30,17 @@ Change direction in Flyway's output: **Add** = row is in git but missing in the 
 - The audit columns of REF_COVERAGE_TYPE are correctly ignored (the column filter works on Oracle).
 - **The row filter does not work on Oracle.** Flyway's `whereClause` for static data tables is SQL Server only, so `SETTING_SCOPE = 'GLOBAL'` is silently ignored. CFG_SETTING is therefore compared with ALL of its rows, including ENVIRONMENT settings that are meant to differ per environment. The baseline files now contain all rows, so the demo is consistent. For real use, tables that mix global and environment-specific rows need another approach (separate tables, or Data Compare for Oracle, which supports WHERE clauses).
 
+## Row-level detail (found with the exploration run)
+`flyway diffText -outputType=json` returns, for every changed static data table, the whole table as it is in git (`from`) and as it is in the database (`to`). `Check-StaticDataDrift.ps1` compares the two by the first column and prints exactly which rows differ:
+
+    Table REF_COVERAGE_TYPE   columns: COVERAGE_CODE, COVERAGE_NAME, DESCRIPTION, BASE_ANNUAL_PREMIUM, IS_ACTIVE
+      VALUE DIFFERS (HOME_BLDG)
+          git      : HOME_BLDG, Home buildings, Structure of the property, 350, Y
+          database : HOME_BLDG, Home buildings, Structure of the property, 360, Y
+
+The same detail goes into each report file and into the "Row-level detail" section of `results/<timestamp>/SUMMARY.md`.
+Notes: the first column is treated as the key (fine for the demo tables). `flyway generate` was also tried, but on this version it writes schema objects only, not data statements, so it is not used. The diff also reports differences in code objects (functions, views, procedures) because the target schemas only contain tables. The check ignores everything that is not static data.
+
 ## Steps on the VM
 1. Get the branch:
        git fetch origin

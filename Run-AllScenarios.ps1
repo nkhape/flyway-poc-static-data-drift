@@ -49,6 +49,7 @@ $gitHead = (& git -C $RepoPath rev-parse --short HEAD 2>$null)
 $gitBranch = (& git -C $RepoPath rev-parse --abbrev-ref HEAD 2>$null)
 
 $lines = @()
+$detailSections = @()
 $n = 0
 foreach ($s in $scenarios) {
     $n++
@@ -67,6 +68,9 @@ foreach ($s in $scenarios) {
     $rows = ''; $result = 'ERROR'
     if ($res -match 'RESULT=(\w+)') { $result = $Matches[1] }
     if ($res -match ';ROWS=(.*)$') { $rows = $Matches[1] }
+    $blk = @(); $inBlk = $false
+    foreach ($l in $out) { if ($l -like '*--- END ROW DETAIL ---*') { $inBlk = $false } elseif ($inBlk) { $blk += $l } elseif ($l -like '*--- ROW DETAIL ---*') { $inBlk = $true } }
+    if ($blk.Count -gt 0) { $detailSections += @("", "### $n. $tag vs $($s.Schema)", "", '```') + $blk + @('```') }
     $ok = if ($code -eq $s.Expect) { 'MATCH' } else { 'MISMATCH' }
     $lines += "| $n | $tag | $($s.Schema) | $($s.Expect) | $code | $result | $ok | $rows | $($s.Note) |"
 }
@@ -78,7 +82,7 @@ $summary = @(
     "Exit codes: 0 = no drift, 1 = drift, 2 = error.", "",
     "| # | Tag | Schema | Expected | Actual | Result | Check | Data rows (Table:Change) | Scenario |",
     "|---|-----|--------|----------|--------|--------|-------|--------------------------|----------|"
-) + $lines
+) + $lines + @("", "## Row-level detail of the drift found") + $detailSections
 Set-Content -Path (Join-Path $outDir 'SUMMARY.md') -Value $summary -Encoding UTF8
 
 Write-Host "`n$matches_ of $($scenarios.Count) scenarios matched." -ForegroundColor $(if ($matches_ -eq $scenarios.Count) { 'Green' } else { 'Yellow' })

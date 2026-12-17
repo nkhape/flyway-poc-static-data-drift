@@ -72,6 +72,36 @@ function Resolve-Flyway {
     throw "Flyway was not found. Put flyway on PATH or set DRIFT_FLYWAY_EXE."
 }
 
+function Get-DataRowDetail {
+    # Which rows differ? Uses 'flyway diffText -outputType=json': for every changed static data table Flyway
+    # returns the table as it is in git (from) and as it is in the database (to). We compare them by first column.
+    param([string]$Flyway, [string]$WorkDir, [string]$Artifact)
+    Push-Location $WorkDir
+    try { $o = & $Flyway diffText '-configFiles=flyway/flyway.toml' "-diffText.artifactFilename=$Artifact" '-outputType=json' 2>&1 | ForEach-Object { "$_" } }
+    finally { Pop-Location }
+    $raw = $o -join "`n"
+    $a = $raw.IndexOf('{'); $b = $raw.LastIndexOf('}')
+    if ($a -lt 0 -or $b -le $a) { return @('(row detail unavailable: diffText did not return JSON)') }
+    $json = $raw.Substring($a, $b - $a + 1) | ConvertFrom-Json
+    $out = @()
+    foreach ($d in @($json.differences | Where-Object { $_.objectType -eq 'Data' })) {
+        $gitLines = @(); $dbLines = @()
+        if ($d.from) { $gitLines = @($d.from.definition -split "`r?`n" | Where-Object { $_.Trim() -ne '' }) }
+        if ($d.to)   { $dbLines  = @($d.to.definition   -split "`r?`n" | Where-Object { $_.Trim() -ne '' }) }
+        $table = if ($d.from) { $d.from.name } else { $d.to.name }
+        $header = if ($gitLines.Count) { $gitLines[0] } elseif ($dbLines.Count) { $dbLines[0] } else { '' }
+        $out += "Table $table   columns: $header"
+        $git = [ordered]@{}; foreach ($l in ($gitLines | Select-Object -Skip 1)) { $git[($l -split ',', 2)[0].Trim()] = $l }
+        $db  = [ordered]@{}; foreach ($l in ($dbLines  | Select-Object -Skip 1)) { $db[($l -split ',', 2)[0].Trim()] = $l }
+        foreach ($k in $git.Keys) {
+            if (-not $db.Contains($k))     { $out += "  MISSING in database : $($git[$k])" }
+            elseif ($git[$k] -ne $db[$k])  { $out += "  VALUE DIFFERS ($k)"; $out += "      git      : $($git[$k])"; $out += "      database : $($db[$k])" }
+        }
+        foreach ($k in $db.Keys) { if (-not $git.Contains($k)) { $out += "  EXTRA in database   : $($db[$k])" } }
+    }
+    return $out
+}
+
 try {
     # ------------------------------------------------------------ checks
     Say "== Drift check: tag '$Tag' vs schema '$TargetSchema'" Cyan
@@ -103,6 +133,9 @@ try {
     if ($others) { Say "  Warning: extra schema folders in this tag: $($others.Name -join ', ')" Yellow }
 
     # ------------------------------------------------------------ flyway diff
+    $stamp        = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $base         = Join-Path $ReportFolder "$stamp-$TargetSchema-$Tag"
+    $artifactPath = "$base.artifact"
     $flywayArgs = @(
         'diff',
         '-configFiles=flyway/flyway.toml',
@@ -112,7 +145,8 @@ try {
         "-environments.drifttarget.url=jdbc:oracle:thin:@$ConnectString",
         "-environments.drifttarget.user=$user",
         "-environments.drifttarget.password=$pw",
-        "-environments.drifttarget.schemas=$TargetSchema"
+        "-environments.drifttarget.schemas=$TargetSchema",
+        "-diff.artifactFilename=$artifactPath"
     )
     Say "  Running: flyway diff (source = schema model @ $Tag, target = $TargetSchema)"
     Push-Location $worktree
@@ -142,47 +176,33 @@ try {
     $state.Rows = ($dataRows | ForEach-Object { "$($_.Name):$($_.Change)" }) -join '|'
     $state.Result = if ($dataRows.Count -gt 0) { 'DRIFT' } else { 'CLEAN' }
 
-    # ------------------------------------------------------------ report + artifact
-    $stamp  = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $base   = Join-Path $ReportFolder "$stamp-$TargetSchema-$Tag"
+    # ------------------------------------------------------------ row-level detail (never changes the result)
+    $detail = @()
+    if ($state.Result -eq 'DRIFT') {
+        try { $detail = @(Get-DataRowDetail -Flyway $flyway -WorkDir $worktree -Artifact $artifactPath) }
+        catch { $detail = @("(row detail failed: $($_.Exception.Message))") }
+    }
+
+    # ------------------------------------------------------------ report
     $report = @(
         "Static data drift report", "========================",
         "Tag:        $Tag (commit $commit)", "Schema:     $TargetSchema", "Result:     $($state.Result)",
         "Time:       $(Get-Date -Format 's')",
         "Data differences: $($dataRows.Count)   Other differences ignored: $($otherRows.Count)", "",
-        "--- Data differences ---"
-    ) + @($dataRows | ForEach-Object { "{0,-8} {1}" -f $_.Change, $_.Name }) + @("", "--- Raw Flyway output ---", $text)
+        "--- Data differences (table level) ---"
+    ) + @($dataRows | ForEach-Object { "{0,-8} {1}" -f $_.Change, $_.Name }) +
+        @("", "--- Row-level detail ---") + $detail +
+        @("", "--- Raw Flyway output ---", $text)
     Set-Content -Path "$base.txt" -Value $report -Encoding UTF8
-
-    # The artifact is a zip with row-level detail. Keeping it is a bonus: a problem here must NEVER change the result.
-    try {
-        $artifactLine = $output | Where-Object { $_ -match 'diff artifact generated:\s*(.+)$' } | Select-Object -First 1
-        if ($artifactLine -and $artifactLine -match 'generated:\s*(.+)$') {
-            $src = $Matches[1].Trim()
-            if (Test-Path $src) {
-                Copy-Item $src "$base.artifact" -Force
-                Add-Type -AssemblyName System.IO.Compression.FileSystem
-                $extractDir = "${base}_artifact"
-                $zip = [System.IO.Compression.ZipFile]::OpenRead($src)
-                try {
-                    foreach ($entry in $zip.Entries) {
-                        if (-not $entry.Name) { continue }                  # folder entry
-                        try {
-                            $dest = Join-Path $extractDir ($entry.FullName -replace '/', '\')
-                            New-Item -ItemType Directory -Force -Path (Split-Path $dest -Parent) | Out-Null
-                            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dest, $true)
-                        } catch { Say "  (could not extract $($entry.FullName))" DarkGray }
-                    }
-                } finally { $zip.Dispose() }
-                Say "  Artifact saved: $base.artifact (extracted to ${base}_artifact)"
-            }
-        }
-    } catch { Say "  (artifact could not be extracted: $($_.Exception.Message))" Yellow }
+    if (Test-Path $artifactPath) { Say "  Flyway artifact kept: $artifactPath (open it in Flyway Desktop for a visual diff)" DarkGray }
 
     Say ""
     if ($state.Result -eq 'DRIFT') {
         Say "DRIFT: $($dataRows.Count) data difference(s)" Red
         $dataRows | ForEach-Object { Say ("   {0,-8} {1}" -f $_.Change, $_.Name) Red }
+        Say "--- ROW DETAIL ---" Cyan
+        $detail | ForEach-Object { Say "   $_" }
+        Say "--- END ROW DETAIL ---" Cyan
     } else { Say "CLEAN: no data drift." Green }
     if ($otherRows.Count -gt 0) { Say "  ($($otherRows.Count) non-data difference(s) ignored)" DarkGray }
     Say "  Report: $base.txt"
