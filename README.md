@@ -36,14 +36,14 @@ The schema model has one schema folder. `-schemaModelSchemas` maps it onto which
 
 ## Quick start
 
-Run these in a PowerShell window from the repository root, on a branch whose name starts with `poc/`.
+Run these in a PowerShell window from the repository root.
 
 ```powershell
 # 1. Build the demo Oracle schemas (safe to repeat: it resets them)
 .\Initialize-DriftEnvironment.ps1
 
-# 2. Build the release history in git (once). Creates the tags poc-v3.9.0 ... poc-v4.2.0 locally.
-.\tools\Build-ReleaseHistory.ps1
+# 2. Get the release tags (poc-v3.9.0 ... poc-v4.2.0). They are published with the repository.
+git fetch --tags --force origin
 
 # 3. Run every scenario
 .\Run-AllScenarios.ps1
@@ -105,7 +105,7 @@ The other two cases are `MISSING in database` and `EXTRA in database`. Rows are 
 | `Check-StaticDataDrift.ps1` | the check: one tag against one schema |
 | `Run-AllScenarios.ps1` | runs all scenarios and writes `results\` |
 | `Initialize-DriftEnvironment.ps1` | builds the demo Oracle schemas using `demo-database\` |
-| `tools\Build-ReleaseHistory.ps1` | builds the commits and tags, one per release, from `release-data\` |
+| `tools\Build-ReleaseHistory.ps1` | recreates the release commits and tags from `release-data\`. Only needed to rebuild the tags; it runs on a `poc/` branch, never on `main` |
 | `release-data\` | the static data of each release (v3.9.0 to v4.2.0) |
 | `flyway\` | the Flyway project: `flyway.toml` and the schema model |
 | `demo-database\` | SQL that creates the demo schemas, and a description of the demo data |
@@ -115,7 +115,7 @@ The other two cases are `MISSING in database` and `EXTRA in database`. Rows are 
 
 | Message | Likely cause and fix |
 |---|---|
-| `Tag 'poc-...' does not exist` | The history was not built on this machine. Run `.\tools\Build-ReleaseHistory.ps1` (add `-Force` to move existing tags). |
+| `Tag 'poc-...' does not exist` | The tags are missing locally. Run `git fetch --tags --force origin`. If they are not on the remote either, rebuild them on a `poc/` branch with `.\tools\Build-ReleaseHistory.ps1` (add `-Force` to move existing tags). |
 | `Flyway was not found` | Put `flyway` on `PATH`, or install Flyway Desktop, or set `DRIFT_FLYWAY_EXE`. |
 | `ORA-01017` | Wrong database user or password. Rebuild with `.\Initialize-DriftEnvironment.ps1`. |
 | `git worktree add failed` | A leftover temporary checkout. Run `git worktree prune` and try again. |
