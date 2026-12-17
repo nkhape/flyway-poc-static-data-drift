@@ -14,7 +14,6 @@
       "Bash(xargs:*)",
       "Bash(wc:*)",
       "Bash(cat:*)",
-      "Bash(ls -la \"C:\\\\Users\\\\redgate\\\\Desktop\\\\flyway-poc-static-data-drift\\\\test-worktree-debug\\\\flyway-v4.0.0\\\\flyway\"\" && echo \"--- Looking for migrations ---\" && find \"C:UsersredgateDesktopflyway-poc-static-data-drifttest-worktree-debugflyway-v4.0.0flyway\" -name \"migrations\" -o -name \"sql \")",
       "Bash(test:*)",
       "Bash(flyway info:*)",
       "Bash(export FLYWAY_DATASOURCE_URL:*)",

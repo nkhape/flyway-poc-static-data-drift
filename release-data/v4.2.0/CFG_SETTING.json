@@ -1,0 +1,11 @@
+{
+  "header": ["SETTING_KEY","SETTING_VALUE","SETTING_SCOPE","DESCRIPTION"],
+  "rows":[
+    ["CLAIM_AUTO_APPROVE_LIMIT","500","GLOBAL","Claims up to this amount can be approved automatically"],
+    ["CLAIM_REFERENCE_PREFIX","CLM","GLOBAL","Prefix for generated claim references"],
+    ["DEFAULT_CURRENCY","EUR","GLOBAL","Currency for premiums and claims"],
+    ["MIN_CUSTOMER_AGE","18","GLOBAL","Youngest age at which a policy can be sold"],
+    ["POLICY_GRACE_PERIOD_DAYS","30","GLOBAL","Days after a missed payment before a policy lapses"],
+    ["RENEWAL_NOTICE_DAYS","45","GLOBAL","Days before expiry that a renewal notice is sent"]
+  ]
+}
