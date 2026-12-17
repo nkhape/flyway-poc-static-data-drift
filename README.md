@@ -1,290 +1,123 @@
-# Flyway Static Data Drift Detection
+<!-- cleanup-pack-1 -->
+# Static data drift detection with Flyway Enterprise (Oracle proof of concept)
 
-A PowerShell demonstration of **Flyway Enterprise's** ability to detect static data drift in multi-version Oracle database schemas.
+This repository shows how to find out whether the **reference data (static data)** in an Oracle database still matches what is in version control, using Flyway Enterprise.
 
-## What is Data Drift?
+- **Git is the golden source.** There is no golden database. The static data of every release lives in the Flyway project, under a git tag.
+- **The tag is the version.** A database sits at a specific release, so it is compared with the data from that release's tag, not with the latest version.
+- **Detection only.** Nothing is deployed or changed in any database.
+- **Result:** a pass/fail exit code, a report that names the exact rows that differ, and Flyway's raw JSON for other tools.
 
-Data drift occurs when reference/lookup data (like configuration settings, status codes, or country lists) in your database differs from what's defined in your version control system. This script detects those differences automatically.
+Everything here runs against a fictional demo database. It has been tested with Flyway Enterprise 13.12 on Oracle 19c.
 
-## Quick Start
+## How it works
 
-### Prerequisites
-- **Flyway Enterprise** 13.12.0+ (installed and in PATH)
-- **Oracle Database** 11g+ running and accessible on `//localhost:1521/DEV1`
-- **PowerShell** 7.0+
-- **Git** (for cloning and tag support)
-- **SQLPlus** for database administration
+```
+ git tag (for example poc-v4.1.0)
+        |  temporary checkout (your working copy is not touched)
+        v
+ schema model: flyway/schema-model/DEMO_INSURANCE      Oracle schema (for example TARGET_V4_1_0)
+        |                                                          |
+        +----------------------> flyway diff <---------------------+
+                                       |
+                  flyway diffText -outputType=json   (which rows differ)
+                                       |
+                                       v
+        report (.txt) + raw JSON + exit code: 0 = no drift, 1 = drift, 2 = error
+```
 
-### How It Works with Git
-This project uses **git tags** to represent different schema versions:
-- **v3.9.0** - First version with drift scenario (extra country, missing status)
-- **v4.0.0** - Second version with drift scenario (missing config setting)
-- **v4.1.0** - Third version with drift scenario (changed premium value)
+The schema model has one schema folder. `-schemaModelSchemas` maps it onto whichever Oracle schema is being checked, so no files are rewritten.
 
-**Key Feature**: The drift detection script automatically fetches tags from GitHub on each run. No manual git operations needed!
+## What you need
 
-### Step 1: Set Up Demo Schemas (One-Time)
-First, run the initialization script to create the demo schemas with intentional drift scenarios:
+- Flyway Enterprise CLI (on `PATH`, or Flyway Desktop installed) and a Flyway Enterprise license
+- Oracle 19c or later with a pluggable database, and `sqlplus`
+- PowerShell and git
+
+## Quick start
+
+Run these in a PowerShell window from the repository root.
 
 ```powershell
+# 1. Build the demo Oracle schemas (safe to repeat: it resets them)
 .\Initialize-DriftEnvironment.ps1
+
+# 2. Get the release tags (poc-v3.9.0 ... poc-v4.2.0). They are published with the repository.
+git fetch --tags --force origin
+
+# 3. Run every scenario
+.\Run-AllScenarios.ps1
+
+# Or check one schema against one tag
+.\Check-StaticDataDrift.ps1 -Tag poc-v4.1.0 -TargetSchema TARGET_V4_1_0
 ```
 
-This will:
-- Create 3 Oracle schemas: `TARGET_V3_9_0`, `TARGET_V4_0_0`, `TARGET_V4_1_0`
-- Populate each with baseline data plus intentional drift
-- Display provisioning results
+## Expected results
 
-### Step 2: Run Drift Detection
+Flyway's change types: **Add** = the row is in git but missing in the database, **Delete** = the row is in the database but not in git, **Edit** = a value differs.
 
-**Option A: Full Demo (All Versions)**
-```powershell
-.\Demo-DataDriftDetection.ps1
-```
-Runs drift detection across all 3 schema versions and displays comprehensive results.
+| Tag | Schema | Expected | Why |
+|---|---|---|---|
+| poc-v3.9.0 | TARGET_V3_9_0 | drift (exit 1) | extra row `XX, Testland` in `REF_COUNTRY` |
+| poc-v4.0.0 | TARGET_V4_0_0 | drift (exit 1) | `ENVIRONMENT_BANNER` missing from `CFG_SETTING` |
+| poc-v4.1.0 | TARGET_V4_1_0 | drift (exit 1) | `HOME_BLDG` premium 360 instead of 350 |
+| poc-v4.2.0 | TARGET_V4_2_0 | no drift (exit 0) | clean baseline |
+| poc-v4.0.0 | TARGET_V3_9_0 | drift (exit 1) | wrong tag on purpose: proves the tag decides the version |
+| poc-v3.9.0 | TARGET_V4_2_0 | drift (exit 1) | wrong tag on purpose |
 
-**Option B: Individual Schema Testing**
-```powershell
-# Test v3.9.0 schema
-.\Detect-DataDrift.ps1 -Schema TARGET_V3_9_0
+## What you get
 
-# Test v4.1.0 schema (more verbose)
-.\Detect-DataDrift.ps1 -Schema TARGET_V4_1_0 -VerboseOutput
-```
-Test drift detection for a single schema and inspect detailed results.
+| Output | Where | Content |
+|---|---|---|
+| Console | the window | colour-coded result, changed tables, and the rows that differ |
+| Report `.txt` | `drift-reports\` (single check) or `results\<timestamp>\` (full run) | summary, table-level differences, row-level detail, raw Flyway output |
+| Raw JSON `.diffText.json` | next to the report, only when drift is found | Flyway's own output: every difference with the table as it is in git (`from`) and in the database (`to`). It also contains code objects with their definitions, so treat it as sensitive in real environments |
+| `SUMMARY.md` | `results\<timestamp>\` | expected against actual for every scenario, plus the row-level detail |
+| `.artifact` | next to the report | Flyway's own comparison file. It is read by Flyway commands such as `diffText`. It is not human readable and cannot be opened in Flyway Desktop |
+| Exit code | `$LASTEXITCODE` | 0 = no drift, 1 = drift, 2 = error. An error is never reported as drift |
 
-### View Results
-Check the `drift-reports/` folder for:
-1. **Summary report** (`.txt`) - Quick overview with extraction instructions
-2. **Artifact file** (`.artifact`) - Detailed comparison data
-3. **Raw output** (`.diff`) - Flyway console output for debugging
+`drift-reports\` and `results\` are git-ignored. To share one file anyway: `git add -f results\<timestamp>\SUMMARY.md`.
 
-## How It Works
+Example of the row-level detail:
 
 ```
-Schema Name (TARGET_V3_9_0)
-         ↓
-   Extract Version (v3.9.0)
-         ↓
-  Checkout Git Tag
-         ↓
-  Prepare Flyway Config
-         ↓
-  Run flyway diff
-         ↓
-  Filter Data-Only Changes
-         ↓
-  Generate Reports
-         ↓
-  Clean Up & Exit
+Table REF_COVERAGE_TYPE   columns: COVERAGE_CODE, COVERAGE_NAME, DESCRIPTION, BASE_ANNUAL_PREMIUM, IS_ACTIVE
+  VALUE DIFFERS (HOME_BLDG)
+      git      : HOME_BLDG, Home buildings, Structure of the property, 350, Y
+      database : HOME_BLDG, Home buildings, Structure of the property, 360, Y
 ```
+The other two cases are `MISSING in database` and `EXTRA in database`. Rows are matched by their first column.
 
-## Understanding the Output
+## Findings and limitations
 
-### Console Output
-Shows only **data-related changes** (not schema structure):
-```
-| Id                          | Change | Object Type | Schema        | Name              |
-|-------|--------|-----------|-----------|-----------|
-| kl... | Add    | Data      | TARGET... | REF_CLAIM_STATUS  |
-| fy... | Delete | Data      | TARGET... | REF_COUNTRY       |
-```
+1. **Row filters do not work on Oracle.** Flyway's `whereClause` for static data is SQL Server only and is ignored on Oracle. A table that mixes shared and environment-specific rows (`CFG_SETTING` here) is compared with all its rows, so environment differences count as drift. Data Compare for Oracle, which comes with Flyway Enterprise, supports a WHERE clause.
+2. **Tables without a primary key are not compared** by Flyway (`REF_PREMIUM_BAND` here). Data Compare for Oracle can use a custom comparison key.
+3. **Column filters work.** The audit columns of `REF_COVERAGE_TYPE` are excluded and never show up as drift.
+4. **`flyway check -drift` is not used.** Flyway's documentation says it only checks schema objects, not static data, and it compares against a snapshot or a build database, not against git. It was not run in this proof of concept.
+5. **`flyway diff` also reports code objects** (functions, views, procedures). The demo target schemas only contain tables, so those show up as differences. The check ignores everything that is not static data.
+6. **`flyway generate` was tried** and writes schema objects only, not data statements, so it is not used.
+7. **The tag really is the version.** The two wrong-tag scenarios show different differences from the correct pairing.
 
-### Report Files
+## Repository layout
 
-**Example: drift-TARGET_V4_1_0-20261215-172446.txt**
-- Data drift summary table
-- Instructions for viewing detailed changes
-- Three extraction methods
-
-**Example: drift-TARGET_V4_1_0-20261215-172446.artifact**
-- Zip archive (30-35 KB)
-- Contains detailed per-table comparison data
-- Open in Flyway Desktop or extract with 7-Zip
-
-## Viewing Detailed Changes
-
-The `.artifact` file contains full comparison details. You have three options:
-
-### Option 1: Flyway Desktop (Recommended) 🌟
-1. Open Flyway Desktop
-2. Open the `.artifact` file
-3. See interactive visual diff
-
-### Option 2: 7-Zip / WinRAR
-1. Right-click the `.artifact` file
-2. Select "Extract Here"
-3. Browse the `StaticData` folder
-
-### Option 3: Linux/Mac/WSL
-```bash
-unzip filename.artifact -d extracted/
-```
-
-## Exit Codes
-- **0** - Success, no drift detected
-- **1** - Success, drift detected (see reports)
-- **2** - Error occurred (check output)
-
-## Examples
-
-### Detect drift with default settings
-```powershell
-.\Detect-DataDrift.ps1 -Schema TARGET_V3_9_0
-```
-Output: Clean summary showing only data changes
-
-### See all validation messages
-```powershell
-.\Detect-DataDrift.ps1 -Schema TARGET_V3_9_0 -VerboseOutput
-```
-Output: Includes JSON validation and schema info messages
-
-### Include schema structure changes too
-```powershell
-.\Detect-DataDrift.ps1 -Schema TARGET_V3_9_0 -DataDriftOnly:$false
-```
-Output: Shows all changes including Functions, Triggers, Views, etc.
-
-## Scripts Overview
-
-| Script | Purpose | When to Use |
-|--------|---------|-------------|
-| **Initialize-DriftEnvironment.ps1** | Provision demo schemas in Oracle with drift scenarios | Once at the beginning; run when you need to reset the demo |
-| **Demo-DataDriftDetection.ps1** | Run drift detection across all 3 schema versions | Full demonstration; shows all schemas at once |
-| **Detect-DataDrift.ps1** | Test drift detection for a single schema | Debug/testing; inspect one version in detail |
-
-## Project Structure
-
-```
-flyway-poc-static-data-drift/
-├── Initialize-DriftEnvironment.ps1 ← Setup script (run first!)
-├── Demo-DataDriftDetection.ps1     ← Full demo (all versions)
-├── Detect-DataDrift.ps1            ← Individual schema testing
-├── drift-reports/                  ← Generated reports (auto-created)
-├── demo-database/                  ← SQL provisioning files
-├── flyway/                          ← Flyway configuration
-├── README.md                        ← This file
-├── SESSION_SUMMARY.md               ← Full technical context
-└── ARCHITECTURE.md                  ← Implementation details
-```
+| Path | Purpose |
+|---|---|
+| `Check-StaticDataDrift.ps1` | the check: one tag against one schema |
+| `Run-AllScenarios.ps1` | runs all scenarios and writes `results\` |
+| `Initialize-DriftEnvironment.ps1` | builds the demo Oracle schemas using `demo-database\` |
+| `tools\Build-ReleaseHistory.ps1` | recreates the release commits and tags from `release-data\`. Only needed to rebuild the tags; it runs on a `poc/` branch, never on `main` |
+| `release-data\` | the static data of each release (v3.9.0 to v4.2.0) |
+| `flyway\` | the Flyway project: `flyway.toml` and the schema model |
+| `demo-database\` | SQL that creates the demo schemas, and a description of the demo data |
+| `CLAUDE.md` | rules for running this with Claude Code on the VM |
 
 ## Troubleshooting
 
-### "Git tag not found" or "fatal: invalid reference"
-- **Automatic Fix**: The script automatically fetches tags from GitHub on each run
-- **Manual Fix**: Run `git fetch --tags origin` from the flyway directory
-- **Verify**: Check tags exist with `git tag -l` (should show v3.9.0, v4.0.0, v4.1.0)
-
-### "Failed to locate reference tables"
-- Flyway warning (non-fatal)
-- Occurs when target schema uses different table names
-- Script auto-corrects in flyway.toml
-
-### "Cannot extract artifact on Windows"
-- Artifact ZIP has files with colons (not allowed on Windows)
-- **Workaround**: Use 7-Zip, WinRAR, or Linux/Mac for extraction
-- Or open directly in Flyway Desktop
-
-### Blank extraction folder
-- PowerShell extraction skipped due to file naming issues
-- Use 7-Zip or Flyway Desktop to view artifact contents
-
-## Common Scenarios
-
-### "I'm starting fresh and want to run the demo"
-```powershell
-# 1. Set up the demo schemas (one-time)
-.\Initialize-DriftEnvironment.ps1
-
-# 2. Run the full demo
-.\Demo-DataDriftDetection.ps1
-```
-
-### "I want to see what changed in one specific version (v4.1.0)"
-```powershell
-# Assumes you've already run Initialize-DriftEnvironment.ps1
-.\Detect-DataDrift.ps1 -Schema TARGET_V4_1_0
-
-# Check drift-reports/ folder
-# Open the .txt file for quick overview
-# Open .artifact file in Flyway Desktop for detailed analysis
-```
-
-### "I need to present this to stakeholders"
-```powershell
-# 1. Ensure schemas are provisioned
-.\Initialize-DriftEnvironment.ps1
-
-# 2. Run the full demo (shows all 3 versions with professional output)
-.\Demo-DataDriftDetection.ps1
-
-# 3. Show the reports
-# - Open drift-reports/*.txt for summaries
-# - Open drift-reports/*.artifact in Flyway Desktop for interactive exploration
-```
-
-### "I want to debug and see all the validation messages"
-```powershell
-.\Detect-DataDrift.ps1 -Schema TARGET_V4_1_0 -VerboseOutput
-# Check .diff file for raw Flyway output
-# Check .txt file for detailed report
-```
-
-### "I need to reset the demo (re-create the schemas)"
-```powershell
-.\Initialize-DriftEnvironment.ps1
-# This recreates all 3 target schemas with fresh drift scenarios
-```
-
-## Setting Up on a New Computer
-
-This project is designed to work seamlessly on any machine:
-
-```powershell
-# 1. Clone the repository
-git clone https://github.com/nkhape/flyway-poc-static-data-drift.git
-cd flyway-poc-static-data-drift
-
-# 2. Install dependencies (if not already installed)
-# - Flyway Enterprise 13.12.0+
-# - Oracle Database (or connection to one)
-# - PowerShell 7.0+
-# - SQLPlus
-
-# 3. Set up demo schemas (one-time)
-.\Initialize-DriftEnvironment.ps1
-
-# 4. Run drift detection
-# Git tags are automatically fetched from GitHub on first run!
-.\Demo-DataDriftDetection.ps1
-```
-
-The script will:
-✅ Automatically fetch git tags (v3.9.0, v4.0.0, v4.1.0) from GitHub
-✅ Check out each version using git worktrees
-✅ Run drift detection
-✅ Generate reports
-
-**No manual git operations needed!**
-
-## For Developers
-
-For technical details, implementation notes, and architectural decisions, see:
-- **SESSION_SUMMARY.md** - Full context and code sections
-- **ARCHITECTURE.md** - Technical deep dive
-- **PROJECT-STATUS.md** - Current issues and tracking
-
-## Resources
-
-For more information about Flyway's capabilities:
-- [Flyway Documentation](https://flywaydb.org/)
-- [Red Gate Flyway Desktop](https://www.red-gate.com/flyway/)
-- [Flyway GitHub Repository](https://github.com/flyway/flyway)
-
----
-
-**Last Updated**: 2026-12-15 (Auto-fetch and permanent git tags)
-**Status**: Production Ready ✅
-**Tested Versions**: v3.9.0, v4.0.0, v4.1.0
-**Git Tags**: Available on GitHub - automatically fetched by script
+| Message | Likely cause and fix |
+|---|---|
+| `Tag 'poc-...' does not exist` | The tags are missing locally. Run `git fetch --tags --force origin`. If they are not on the remote either, rebuild them on a `poc/` branch with `.\tools\Build-ReleaseHistory.ps1` (add `-Force` to move existing tags). |
+| `Flyway was not found` | Put `flyway` on `PATH`, or install Flyway Desktop, or set `DRIFT_FLYWAY_EXE`. |
+| `ORA-01017` | Wrong database user or password. Rebuild with `.\Initialize-DriftEnvironment.ps1`. |
+| `git worktree add failed` | A leftover temporary checkout. Run `git worktree prune` and try again. |
+| `Build-ReleaseHistory.ps1` says you are not on a `poc/` branch or the tree is not clean | Switch to a `poc/` branch and commit your changes first. It never runs on `main`. |
+| Result is ERROR (exit 2) | Flyway itself failed. Read the `ERROR` line in the console or the `.log` file. |

@@ -8,10 +8,11 @@
     ["DOCUMENT_STORE_PATH","/data/dev/documents","ENVIRONMENT","Where generated documents are stored"],
     ["ENVIRONMENT_BANNER","DEV ENVIRONMENT","ENVIRONMENT","Text shown in the application header"],
     ["EXTERNAL_RATING_API_KEY_NAME","rating-dev-key","ENVIRONMENT","Name of the secret used for the rating service"],
+    ["LOG_LEVEL","DEBUG","ENVIRONMENT","Application logging level"],
     ["MIN_CUSTOMER_AGE","18","GLOBAL","Youngest age at which a policy can be sold"],
     ["PAYMENT_GATEWAY_URL","https://payments.dev.example.com","ENVIRONMENT","Payment provider endpoint"],
     ["POLICY_GRACE_PERIOD_DAYS","30","GLOBAL","Days after a missed payment before a policy lapses"],
     ["RENEWAL_NOTICE_DAYS","45","GLOBAL","Days before expiry that a renewal notice is sent"],
-    ["SMTP_HOST","mail-dev.example.com","ENVIRONMENT","Outgoing mail server"],
+    ["SMTP_HOST","mail-dev.example.com","ENVIRONMENT","Outgoing mail server"]
   ]
 }

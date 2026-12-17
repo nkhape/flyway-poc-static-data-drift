@@ -6,6 +6,6 @@
     ["IN_REVIEW","In review","N"],
     ["OPEN","Open","N"],
     ["PAID","Paid","Y"],
-    ["REJECTED","Rejected","Y"],
+    ["REJECTED","Rejected","Y"]
   ]
 }

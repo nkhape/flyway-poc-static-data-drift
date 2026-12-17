@@ -1,0 +1,12 @@
+{
+  "header": ["COUNTRY_CODE","COUNTRY_NAME","REGION","IS_ACTIVE"],
+  "rows":[
+    ["AT","Austria","Central Europe","Y"],
+    ["DE","Germany","Central Europe","Y"],
+    ["FR","France","Western Europe","Y"],
+    ["GB","United Kingdom","Western Europe","N"],
+    ["IT","Italy","Southern Europe","Y"],
+    ["NL","Netherlands","Western Europe","Y"],
+    ["PL","Poland","Central Europe","Y"]
+  ]
+}
