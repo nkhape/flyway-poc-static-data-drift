@@ -17,8 +17,8 @@ These tables hold data that configures the application. This is the data you wou
 | `REF_COUNTRY` | 12 | Yes | A simple reference table. Track every column and every row. |
 | `REF_CLAIM_STATUS` | 6 | Yes | A small lookup table that other tables point at. |
 | `REF_COVERAGE_TYPE` | 8 | Yes | A **vertical filter** (column filter). The audit columns `LAST_MODIFIED_BY`, `LAST_MODIFIED_DATE` and the free text `INTERNAL_NOTES` change often and do not matter for drift, so track only the business columns. |
-| `CFG_SETTING` | 12 | Yes | A **horizontal filter** (row filter). `GLOBAL` settings should be identical everywhere. `ENVIRONMENT` settings (hostnames, URLs, paths) differ by design, so filter them out, for example with `SETTING_SCOPE = 'GLOBAL'`. |
-| `REF_PREMIUM_BAND` | 12 | **No** | A table with no primary key and no unique constraint. Comparison tools need a custom comparison key, for example `(COVERAGE_CODE, MIN_AGE)`. |
+| `CFG_SETTING` | 12 | Yes | A table that mixes `GLOBAL` settings (identical everywhere) with `ENVIRONMENT` settings (hostnames, URLs, paths that differ by design). In principle a **row filter** (`SETTING_SCOPE = 'GLOBAL'`) would exclude the environment rows, but **Flyway's row filter is SQL Server only**, so on Oracle all rows are compared. This table shows that limitation. |
+| `REF_PREMIUM_BAND` | 12 | **No** | A table with no primary key and no unique constraint. Flyway's static data comparison needs a primary key, so this table is **not tracked**. Data Compare for Oracle can use a custom comparison key, for example `(COVERAGE_CODE, MIN_AGE)`. |
 
 ### Transactional data
 
@@ -100,47 +100,61 @@ The script is safe to re-run. It drops the `DEMO_INSURANCE` user and everything 
 
 Other tools that can run a SQL*Plus style script work too, as long as you connect to the PDB as an admin user. The demo user's password is set in the script. Change it if you use this anywhere other than a throwaway database.
 
-## Trying out drift detection
+## The drift demo schemas
 
-Build a Flyway project from this schema, with the static data tables set up as described above. Then make changes in a second copy of the database (or the same one) and check that they are detected. Some ideas, using the scripts below on the copy you are checking:
+`create-demo-database.sql` also creates four target schemas that stand in for databases at different released versions. Each has a planted problem, so you can check the drift detection finds it:
+
+| Schema | Version | Planted drift | Expected result |
+|---|---|---|---|
+| `TARGET_V3_9_0` | 3.9.0 | extra row `XX, Testland` in `REF_COUNTRY` | drift |
+| `TARGET_V4_0_0` | 4.0.0 | row `ENVIRONMENT_BANNER` missing from `CFG_SETTING` | drift |
+| `TARGET_V4_1_0` | 4.1.0 | `HOME_BLDG` premium is 360 instead of 350 | drift |
+| `TARGET_V4_2_0` | 4.2.0 | none | no drift |
+
+How to run the checks is described in the README in the repository root.
+
+## Trying out your own changes
+
+Make changes in one of the target schemas (log in as that schema) and run `Check-StaticDataDrift.ps1` against it. Some ideas.
 
 Things that **should** be reported as drift:
 
 ```sql
 -- An extra row
-INSERT INTO ref_country VALUES ('XX', 'Testland', 'Other', 'Y');
+INSERT INTO ref_country VALUES ('ZZ', 'Zedland', 'Other', 'Y');
 
 -- A changed value
 UPDATE ref_coverage_type SET base_annual_premium = base_annual_premium + 10 WHERE coverage_code = 'HOME_BLDG';
 
 -- A missing row
 DELETE FROM ref_claim_status WHERE status_code = 'CLOSED';
-
--- A changed row in the table with no primary key
-UPDATE ref_premium_band SET rate_factor = 2.00 WHERE coverage_code = 'LIFE_TERM' AND min_age = 18;
-
--- A schema change on a tracked table
-ALTER TABLE ref_country ADD (iso_numeric NUMBER(3));
 ```
 
-Things that should **not** be reported, if the filters are set up as intended:
+Things that are **not** reported:
 
 ```sql
--- A column excluded by the vertical filter
+-- A column excluded by the column filter (works on Oracle)
 UPDATE ref_coverage_type SET internal_notes = 'Changed in this environment' WHERE coverage_code = 'MOTOR_TPL';
-
--- A row excluded by the horizontal filter
-UPDATE cfg_setting SET setting_value = 'mail-test.example.com' WHERE setting_key = 'SMTP_HOST';
 
 -- Transactional data (not tracked)
 UPDATE customer SET last_name = 'Changed' WHERE customer_id = 1;
+
+-- A table without a primary key (not tracked by Flyway)
+UPDATE ref_premium_band SET rate_factor = 2.00 WHERE coverage_code = 'LIFE_TERM' AND min_age = 18;
+```
+
+Things you might expect to be ignored but **are** reported (known Oracle limitation):
+
+```sql
+-- An ENVIRONMENT row. Flyway cannot filter rows on Oracle, so this counts as drift.
+UPDATE cfg_setting SET setting_value = 'mail-test.example.com' WHERE setting_key = 'SMTP_HOST';
 ```
 
 ## Notes
 
 - The column filter only works cleanly if the excluded columns can be left out of inserts. That is why `LAST_MODIFIED_BY`, `LAST_MODIFIED_DATE` and `INTERNAL_NOTES` are nullable.
 - `REF_PREMIUM_BAND` is deliberately missing a primary key, to show why one matters. If a duplicate band is ever inserted, `FN_CALC_PREMIUM` will fail with `TOO_MANY_ROWS`.
-- Depending on your Flyway version and Oracle support, a row filter may not be available for static data. If not, Data Compare for Oracle supports a `WHERE` clause on its table mappings.
+- Flyway's row filter (`whereClause`) is SQL Server only, so it cannot be used on Oracle. Data Compare for Oracle, which comes with Flyway Enterprise, supports a `WHERE` clause and custom comparison keys.
 - The user created by `create-demo-database.sql` has only the privileges needed to create and own the objects. The user Flyway connects as may need more, for example privileges to read the data dictionary and to create the schema history table. Check the Flyway documentation for your version.
 
 ## Files

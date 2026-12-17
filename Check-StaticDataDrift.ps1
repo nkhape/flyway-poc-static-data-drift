@@ -63,6 +63,24 @@ $state = @{ Result = 'ERROR'; Commit = '-'; DataRows = 0; Rows = '' }
 
 function Say($m, $c = 'White') { Write-Host $m -ForegroundColor $c }
 
+function Get-LineColor([string]$line) {
+    # One place that decides the colour of an output line (also used by the runner).
+    switch -Regex ($line) {
+        '^\s*DRIFT'              { return 'Red' }
+        '^\s*CLEAN'              { return 'Green' }
+        '^\s*ERROR'              { return 'Red' }
+        'MISSING in database'    { return 'Yellow' }
+        'EXTRA in database'      { return 'Magenta' }
+        'VALUE DIFFERS'          { return 'Cyan' }
+        '^\s+(git|database)\s+:' { return 'Cyan' }
+        '^\s*(Add|Edit|Delete)\s' { return 'Red' }
+        '^\s*Table '            { return 'White' }
+        '^=='                    { return 'Cyan' }
+        '^RESULT='               { return 'DarkGray' }
+        default                  { return 'Gray' }
+    }
+}
+
 function Resolve-Flyway {
     if ($env:DRIFT_FLYWAY_EXE -and (Test-Path $env:DRIFT_FLYWAY_EXE)) { return $env:DRIFT_FLYWAY_EXE }
     $cmd = Get-Command flyway -ErrorAction SilentlyContinue
@@ -75,14 +93,17 @@ function Resolve-Flyway {
 function Get-DataRowDetail {
     # Which rows differ? Uses 'flyway diffText -outputType=json': for every changed static data table Flyway
     # returns the table as it is in git (from) and as it is in the database (to). We compare them by first column.
-    param([string]$Flyway, [string]$WorkDir, [string]$Artifact)
+    param([string]$Flyway, [string]$WorkDir, [string]$Artifact, [string]$JsonPath)
     Push-Location $WorkDir
     try { $o = & $Flyway diffText '-configFiles=flyway/flyway.toml' "-diffText.artifactFilename=$Artifact" '-outputType=json' 2>&1 | ForEach-Object { "$_" } }
     finally { Pop-Location }
     $raw = $o -join "`n"
     $a = $raw.IndexOf('{'); $b = $raw.LastIndexOf('}')
     if ($a -lt 0 -or $b -le $a) { return @('(row detail unavailable: diffText did not return JSON)') }
-    $json = $raw.Substring($a, $b - $a + 1) | ConvertFrom-Json
+    $jsonText = $raw.Substring($a, $b - $a + 1)
+    # Keep Flyway's own JSON exactly as returned, so it can be used by other tools.
+    if ($JsonPath) { Set-Content -Path $JsonPath -Value $jsonText -Encoding UTF8 }
+    $json = $jsonText | ConvertFrom-Json
     $out = @()
     foreach ($d in @($json.differences | Where-Object { $_.objectType -eq 'Data' })) {
         $gitLines = @(); $dbLines = @()
@@ -179,7 +200,7 @@ try {
     # ------------------------------------------------------------ row-level detail (never changes the result)
     $detail = @()
     if ($state.Result -eq 'DRIFT') {
-        try { $detail = @(Get-DataRowDetail -Flyway $flyway -WorkDir $worktree -Artifact $artifactPath) }
+        try { $detail = @(Get-DataRowDetail -Flyway $flyway -WorkDir $worktree -Artifact $artifactPath -JsonPath "$base.diffText.json") }
         catch { $detail = @("(row detail failed: $($_.Exception.Message))") }
     }
 
@@ -194,14 +215,15 @@ try {
         @("", "--- Row-level detail ---") + $detail +
         @("", "--- Raw Flyway output ---", $text)
     Set-Content -Path "$base.txt" -Value $report -Encoding UTF8
-    if (Test-Path $artifactPath) { Say "  Flyway artifact kept: $artifactPath (open it in Flyway Desktop for a visual diff)" DarkGray }
+    if (Test-Path "$base.diffText.json") { Say "  Raw Flyway JSON saved: $base.diffText.json" DarkGray }
+    if (Test-Path $artifactPath) { Say "  Flyway artifact kept: $artifactPath (Flyway's own file, read by 'flyway diffText'; not human readable)" DarkGray }
 
     Say ""
     if ($state.Result -eq 'DRIFT') {
         Say "DRIFT: $($dataRows.Count) data difference(s)" Red
         $dataRows | ForEach-Object { Say ("   {0,-8} {1}" -f $_.Change, $_.Name) Red }
         Say "--- ROW DETAIL ---" Cyan
-        $detail | ForEach-Object { Say "   $_" }
+        $detail | ForEach-Object { Say "   $_" (Get-LineColor $_) }
         Say "--- END ROW DETAIL ---" Cyan
     } else { Say "CLEAN: no data drift." Green }
     if ($otherRows.Count -gt 0) { Say "  ($($otherRows.Count) non-data difference(s) ignored)" DarkGray }

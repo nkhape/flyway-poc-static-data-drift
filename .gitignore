@@ -1,1 +1,9 @@
+# Output of the checks (stays on your machine; share one file with: git add -f <file>)
 drift-reports/
+results/
+
+# Personal Claude Code permission files (can contain broken or sensitive rules)
+**/.claude/settings.local.json
+
+# Temporary
+_pack/

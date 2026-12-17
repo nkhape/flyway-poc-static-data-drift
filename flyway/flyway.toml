@@ -2,16 +2,10 @@ databaseType = "Oracle"
 id = "2ec7e723-23e2-4aa3-8fad-3a1d2af912dd"
 name = "flyway"
 
+# Only the schema model is used (state-based comparison). There are no migrations in this project.
 [flyway]
-callbackLocations = [ "filesystem:callbacks" ]
-locations = [ "filesystem:migrations" ]
-mixed = true
-outOfOrder = true
 schemaModelLocation = "flyway/schema-model"
-validateMigrationNaming = true
 
-  [flyway.oracle]
-  sqlplus = true
 
 [flywayDesktop]
 developmentEnvironment = "development"
@@ -20,8 +14,6 @@ showDeploymentDecision = true
 
 [redgateCompare]
   [redgateCompare.oracle]
-  ignoreRulesFile = "IgnoreRules.scpf"
-  filterFile = "Filter.scpf"
 
 [redgateCompare.oracle.options.behavior]
 forceColumnOrder = false
@@ -90,9 +82,10 @@ ignoreDateTypeDifferences = false
   table = "REF_COVERAGE_TYPE"
   excludedColumns = [ "LAST_MODIFIED_DATE", "LAST_MODIFIED_BY", "INTERNAL_NOTES" ]
 
+  # NOTE: Flyway's row filter (whereClause) is SQL Server only. It is ignored on Oracle, so
+  # CFG_SETTING is compared with ALL of its rows, including the ENVIRONMENT ones.
   [[redgateCompare.staticDataTables]]
   table = "CFG_SETTING"
-  whereClause = "SETTING_SCOPE = 'GLOBAL'"
 
 [environments.development]
 url = "jdbc:oracle:thin:@//localhost:1521/DEV1"

@@ -24,6 +24,25 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+
+function Get-LineColor([string]$line) {
+    # One place that decides the colour of an output line (also used by the runner).
+    switch -Regex ($line) {
+        '^\s*DRIFT'              { return 'Red' }
+        '^\s*CLEAN'              { return 'Green' }
+        '^\s*ERROR'              { return 'Red' }
+        'MISSING in database'    { return 'Yellow' }
+        'EXTRA in database'      { return 'Magenta' }
+        'VALUE DIFFERS'          { return 'Cyan' }
+        '^\s+(git|database)\s+:' { return 'Cyan' }
+        '^\s*(Add|Edit|Delete)\s' { return 'Red' }
+        '^\s*Table '            { return 'White' }
+        '^=='                    { return 'Cyan' }
+        '^RESULT='               { return 'DarkGray' }
+        default                  { return 'Gray' }
+    }
+}
+
 $check = Join-Path $RepoPath 'Check-StaticDataDrift.ps1'
 if (-not (Test-Path $check)) { Write-Host "Check-StaticDataDrift.ps1 not found in $RepoPath" -ForegroundColor Red; exit 2 }
 
@@ -62,7 +81,8 @@ foreach ($s in $scenarios) {
             -ConnectString $ConnectString -RepoPath $RepoPath -ReportFolder $runReports 2>&1 | ForEach-Object { "$_" }
     $code = $LASTEXITCODE
     Set-Content -Path (Join-Path $outDir "$name.log") -Value $out -Encoding UTF8
-    $out | Select-Object -Last 8 | ForEach-Object { Write-Host "   $_" }
+    # The child process output is captured (so it can be saved), so colours are applied again here.
+    $out | ForEach-Object { Write-Host "   $_" -ForegroundColor (Get-LineColor $_) }
 
     $res = ($out | Where-Object { $_ -like 'RESULT=*' } | Select-Object -Last 1)
     $rows = ''; $result = 'ERROR'
@@ -72,6 +92,8 @@ foreach ($s in $scenarios) {
     foreach ($l in $out) { if ($l -like '*--- END ROW DETAIL ---*') { $inBlk = $false } elseif ($inBlk) { $blk += $l } elseif ($l -like '*--- ROW DETAIL ---*') { $inBlk = $true } }
     if ($blk.Count -gt 0) { $detailSections += @("", "### $n. $tag vs $($s.Schema)", "", '```') + $blk + @('```') }
     $ok = if ($code -eq $s.Expect) { 'MATCH' } else { 'MISMATCH' }
+    $resultColour = if ($ok -eq 'MATCH') { 'Green' } else { 'Red' }
+    Write-Host ("   => expected exit {0}, got {1}: {2}" -f $s.Expect, $code, $ok) -ForegroundColor $resultColour
     $lines += "| $n | $tag | $($s.Schema) | $($s.Expect) | $code | $result | $ok | $rows | $($s.Note) |"
 }
 

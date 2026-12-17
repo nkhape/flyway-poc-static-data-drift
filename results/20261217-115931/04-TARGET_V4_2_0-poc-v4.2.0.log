@@ -1,9 +1,0 @@
-== Drift check: tag 'poc-v4.2.0' vs schema 'TARGET_V4_2_0'
-  Tag poc-v4.2.0 = commit 95a4f8c
-  Running: flyway diff (source = schema model @ poc-v4.2.0, target = TARGET_V4_2_0)
-  Flyway artifact kept: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\04-TARGET_V4_2_0-poc-v4.2.0\20261217-120018-TARGET_V4_2_0-poc-v4.2.0.artifact (open it in Flyway Desktop for a visual diff)
-
-CLEAN: no data drift.
-  (16 non-data difference(s) ignored)
-  Report: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\04-TARGET_V4_2_0-poc-v4.2.0\20261217-120018-TARGET_V4_2_0-poc-v4.2.0.txt
-RESULT=CLEAN;TAG=poc-v4.2.0;COMMIT=95a4f8c;SCHEMA=TARGET_V4_2_0;DATAROWS=0;ROWS=
