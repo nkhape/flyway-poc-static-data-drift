@@ -1,0 +1,301 @@
+Flyway Enterprise Edition 13.12.0-rc3078 by Redgate
+Licensed via: Online Authentication
+
+See release notes here: https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+--- Data/TARGET_V4_0_0.CFG_SETTING (dQcMjV7sHz6I6Ap256SGnfQuEJY)
++++ Data/DEMO_INSURANCE.CFG_SETTING (dQcMjV7sHz6I6Ap256SGnfQuEJY)
+ SETTING_KEY, SETTING_VALUE, SETTING_SCOPE, DESCRIPTION
+ BATCH_SCHEDULE_CRON, 0 2 * * *, ENVIRONMENT, When nightly batch jobs run
+ CLAIM_AUTO_APPROVE_LIMIT, 500, GLOBAL, Claims up to this amount can be approved automatically
+ CLAIM_REFERENCE_PREFIX, CLM, GLOBAL, Prefix for generated claim references
+ DEFAULT_CURRENCY, EUR, GLOBAL, Currency for premiums and claims
+ DOCUMENT_STORE_PATH, /data/dev/documents, ENVIRONMENT, Where generated documents are stored
+-
++ENVIRONMENT_BANNER, DEV ENVIRONMENT, ENVIRONMENT, Text shown in the application header
+ EXTERNAL_RATING_API_KEY_NAME, rating-dev-key, ENVIRONMENT, Name of the secret used for the rating service
+ MIN_CUSTOMER_AGE, 18, GLOBAL, Youngest age at which a policy can be sold
+ PAYMENT_GATEWAY_URL, https://payments.dev.example.com, ENVIRONMENT, Payment provider endpoint
+ POLICY_GRACE_PERIOD_DAYS, 30, GLOBAL, Days after a missed payment before a policy lapses
+ RENEWAL_NOTICE_DAYS, 45, GLOBAL, Days before expiry that a renewal notice is sent
+ SMTP_HOST, mail-dev.example.com, ENVIRONMENT, Outgoing mail server
+--- none
++++ Function/DEMO_INSURANCE.FN_CALC_PREMIUM (.MVmbE3yB.NnhNQ3XKiWtcErKm0)
++SET DEFINE OFF
++
++CREATE OR REPLACE FUNCTION demo_insurance.fn_calc_premium (
++  p_coverage_code IN VARCHAR2,
++  p_age           IN NUMBER
++) RETURN NUMBER
++IS
++  v_base    ref_coverage_type.base_annual_premium%TYPE;
++  v_factor  ref_premium_band.rate_factor%TYPE;
++BEGIN
++  SELECT base_annual_premium
++  INTO   v_base
++  FROM   ref_coverage_type
++  WHERE  coverage_code = p_coverage_code;
++
++  BEGIN
++    SELECT rate_factor
++    INTO   v_factor
++    FROM   ref_premium_band
++    WHERE  coverage_code = p_coverage_code
++    AND    p_age BETWEEN min_age AND max_age;
++  EXCEPTION
++    WHEN NO_DATA_FOUND THEN
++      v_factor := 1;
++  END;
++
++  RETURN ROUND(v_base * v_factor, 2);
++END fn_calc_premium;
++/
+--- none
++++ Package/DEMO_INSURANCE.PKG_CUSTOMER_UTIL (vQ0RAY3YREPhftKklrN1WD1T4BA)
++SET DEFINE OFF
++
++CREATE OR REPLACE PACKAGE demo_insurance.pkg_customer_util AS
++  FUNCTION full_name (p_customer_id IN NUMBER) RETURN VARCHAR2;
++  FUNCTION age_in_years (p_customer_id IN NUMBER) RETURN NUMBER;
++END pkg_customer_util;
++/
+--- none
++++ Package body/DEMO_INSURANCE.PKG_CUSTOMER_UTIL (q7k19RjLfwT5GJUKUmj1lxzuo3c)
++SET DEFINE OFF
++
++CREATE OR REPLACE PACKAGE BODY demo_insurance.pkg_customer_util AS
++
++  FUNCTION full_name (p_customer_id IN NUMBER) RETURN VARCHAR2 IS
++    v_name VARCHAR2(100);
++  BEGIN
++    SELECT first_name || ' ' || last_name
++    INTO   v_name
++    FROM   customer
++    WHERE  customer_id = p_customer_id;
++    RETURN v_name;
++  END full_name;
++
++  FUNCTION age_in_years (p_customer_id IN NUMBER) RETURN NUMBER IS
++    v_dob DATE;
++  BEGIN
++    SELECT date_of_birth
++    INTO   v_dob
++    FROM   customer
++    WHERE  customer_id = p_customer_id;
++    RETURN TRUNC(MONTHS_BETWEEN(SYSDATE, v_dob) / 12);
++  END age_in_years;
++
++END pkg_customer_util;
++/
+--- none
++++ Procedure/DEMO_INSURANCE.PR_REGISTER_CLAIM (PAVqaKTg_ppDqARUyovkd6J2hUk)
++SET DEFINE OFF
++
++CREATE OR REPLACE PROCEDURE demo_insurance.pr_register_claim (
++  p_policy_id      IN  NUMBER,
++  p_incident_date  IN  DATE,
++  p_claimed_amount IN  NUMBER,
++  p_description    IN  VARCHAR2,
++  p_claim_id       OUT NUMBER
++)
++IS
++  v_prefix  cfg_setting.setting_value%TYPE;
++BEGIN
++  SELECT setting_value
++  INTO   v_prefix
++  FROM   cfg_setting
++  WHERE  setting_key = 'CLAIM_REFERENCE_PREFIX';
++
++  INSERT INTO claim (claim_reference, policy_id, status_code, incident_date, claimed_amount, description)
++  VALUES (v_prefix || '-' || TO_CHAR(seq_claim_reference.NEXTVAL, 'FM000000'),
++          p_policy_id, 'OPEN', p_incident_date, p_claimed_amount, p_description)
++  RETURNING claim_id INTO p_claim_id;
++END pr_register_claim;
++/
+--- none
++++ Sequence/DEMO_INSURANCE.SEQ_CLAIM_REFERENCE (wjaIAVjAf2AMQVjgMFW4MbOMByE)
++SET DEFINE OFF
++
++CREATE SEQUENCE demo_insurance.seq_claim_reference NOCACHE;
+--- Table/TARGET_V4_0_0.CFG_SETTING (IHo902eyehG3oZ9tRAxb0cb5XRE)
++++ Table/DEMO_INSURANCE.CFG_SETTING (IHo902eyehG3oZ9tRAxb0cb5XRE)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0.cfg_setting (
++CREATE TABLE demo_insurance.cfg_setting (
+   setting_key VARCHAR2(60 BYTE) NOT NULL,
+   setting_value VARCHAR2(200 BYTE),
+   setting_scope VARCHAR2(12 BYTE) NOT NULL CONSTRAINT ck_cfg_setting_scope CHECK (setting_scope IN ('GLOBAL','ENVIRONMENT')),
+   description VARCHAR2(200 BYTE),
+   CONSTRAINT pk_cfg_setting PRIMARY KEY (setting_key)
+-);
++);
++COMMENT ON TABLE demo_insurance.cfg_setting IS 'Static data. GLOBAL rows should match everywhere. ENVIRONMENT rows differ by design, so filter them out (row filter).';
+--- Table/TARGET_V4_0_0.CLAIM (SlWwxS.NCuxusyl3m0sceALZBmw)
++++ Table/DEMO_INSURANCE.CLAIM (SlWwxS.NCuxusyl3m0sceALZBmw)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0.claim (
++CREATE TABLE demo_insurance.claim (
+   claim_id NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
+   claim_reference VARCHAR2(20 BYTE) NOT NULL,
+   policy_id NUMBER NOT NULL,
+   status_code VARCHAR2(10 BYTE) DEFAULT 'OPEN' NOT NULL,
+   incident_date DATE NOT NULL,
+   claimed_amount NUMBER(10,2) NOT NULL,
+   description VARCHAR2(200 BYTE),
+   CONSTRAINT pk_claim PRIMARY KEY (claim_id),
+   CONSTRAINT uq_claim_reference UNIQUE (claim_reference),
+-  CONSTRAINT fk_claim_policy FOREIGN KEY (policy_id) REFERENCES target_v4_0_0."POLICY" (policy_id),
+-  CONSTRAINT fk_claim_status FOREIGN KEY (status_code) REFERENCES target_v4_0_0.ref_claim_status (status_code)
+-);
++  CONSTRAINT fk_claim_policy FOREIGN KEY (policy_id) REFERENCES demo_insurance."POLICY" (policy_id),
++  CONSTRAINT fk_claim_status FOREIGN KEY (status_code) REFERENCES demo_insurance.ref_claim_status (status_code)
++);
++COMMENT ON TABLE demo_insurance.claim IS 'Transactional data. Claims made against policies.';
+--- Table/TARGET_V4_0_0.CUSTOMER (WZUe2WkI0Wc7fhHc_5Xf89o1llU)
++++ Table/DEMO_INSURANCE.CUSTOMER (WZUe2WkI0Wc7fhHc_5Xf89o1llU)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0.customer (
++CREATE TABLE demo_insurance.customer (
+   customer_id NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
+   first_name VARCHAR2(40 BYTE) NOT NULL,
+   last_name VARCHAR2(40 BYTE) NOT NULL,
+   email VARCHAR2(100 BYTE) NOT NULL,
+   date_of_birth DATE NOT NULL,
+   country_code VARCHAR2(2 BYTE) NOT NULL,
+   created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+   CONSTRAINT pk_customer PRIMARY KEY (customer_id),
+   CONSTRAINT uq_customer_email UNIQUE (email),
+-  CONSTRAINT fk_customer_country FOREIGN KEY (country_code) REFERENCES target_v4_0_0.ref_country (country_code)
+-);
++  CONSTRAINT fk_customer_country FOREIGN KEY (country_code) REFERENCES demo_insurance.ref_country (country_code)
++);
++COMMENT ON TABLE demo_insurance.customer IS 'Transactional data. People who hold policies. All sample people are fictional.';
+--- Table/TARGET_V4_0_0.POLICY (yUZNUufMiLFDHQ_5JwacukmCrj4)
++++ Table/DEMO_INSURANCE.POLICY (yUZNUufMiLFDHQ_5JwacukmCrj4)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0."POLICY" (
++CREATE TABLE demo_insurance."POLICY" (
+   policy_id NUMBER GENERATED BY DEFAULT ON NULL AS IDENTITY,
+   policy_number VARCHAR2(20 BYTE) NOT NULL,
+   customer_id NUMBER NOT NULL,
+   coverage_code VARCHAR2(20 BYTE) NOT NULL,
+   start_date DATE NOT NULL,
+   end_date DATE NOT NULL,
+   annual_premium NUMBER(10,2) NOT NULL,
+   status VARCHAR2(10 BYTE) DEFAULT 'ACTIVE' NOT NULL CONSTRAINT ck_policy_status CHECK (status IN ('ACTIVE','LAPSED','CANCELLED')),
+   updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+   CONSTRAINT pk_policy PRIMARY KEY (policy_id),
+   CONSTRAINT uq_policy_number UNIQUE (policy_number),
+-  CONSTRAINT fk_policy_coverage FOREIGN KEY (coverage_code) REFERENCES target_v4_0_0.ref_coverage_type (coverage_code),
+-  CONSTRAINT fk_policy_customer FOREIGN KEY (customer_id) REFERENCES target_v4_0_0.customer (customer_id)
+-);
++  CONSTRAINT fk_policy_coverage FOREIGN KEY (coverage_code) REFERENCES demo_insurance.ref_coverage_type (coverage_code),
++  CONSTRAINT fk_policy_customer FOREIGN KEY (customer_id) REFERENCES demo_insurance.customer (customer_id)
++);
++COMMENT ON TABLE demo_insurance."POLICY" IS 'Transactional data. One row per policy sold.';
+--- Table/TARGET_V4_0_0.REF_CLAIM_STATUS (N2H2q8pmN_EDnZ1e0mTQ1qIEvsY)
++++ Table/DEMO_INSURANCE.REF_CLAIM_STATUS (N2H2q8pmN_EDnZ1e0mTQ1qIEvsY)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0.ref_claim_status (
++CREATE TABLE demo_insurance.ref_claim_status (
+   status_code VARCHAR2(10 BYTE) NOT NULL,
+   status_name VARCHAR2(40 BYTE) NOT NULL,
+   is_final CHAR DEFAULT 'N' NOT NULL CONSTRAINT ck_ref_claim_status_final CHECK (is_final IN ('Y','N')),
+   CONSTRAINT pk_ref_claim_status PRIMARY KEY (status_code)
+-);
++);
++COMMENT ON TABLE demo_insurance.ref_claim_status IS 'Static data. The lifecycle states of a claim.';
+--- Table/TARGET_V4_0_0.REF_COUNTRY (.c1nqwvoSILUZzU0xkPbz.vhyUY)
++++ Table/DEMO_INSURANCE.REF_COUNTRY (.c1nqwvoSILUZzU0xkPbz.vhyUY)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0.ref_country (
++CREATE TABLE demo_insurance.ref_country (
+   country_code VARCHAR2(2 BYTE) NOT NULL,
+   country_name VARCHAR2(60 BYTE) NOT NULL,
+   region VARCHAR2(30 BYTE) NOT NULL,
+   is_active CHAR DEFAULT 'Y' NOT NULL CONSTRAINT ck_ref_country_active CHECK (is_active IN ('Y','N')),
+   CONSTRAINT pk_ref_country PRIMARY KEY (country_code)
+-);
++);
++COMMENT ON TABLE demo_insurance.ref_country IS 'Static data. Countries where policies can be sold.';
+--- Table/TARGET_V4_0_0.REF_COVERAGE_TYPE (Ntat5S485ZsW4_9BnbukLYpcCHk)
++++ Table/DEMO_INSURANCE.REF_COVERAGE_TYPE (Ntat5S485ZsW4_9BnbukLYpcCHk)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0.ref_coverage_type (
++CREATE TABLE demo_insurance.ref_coverage_type (
+   coverage_code VARCHAR2(20 BYTE) NOT NULL,
+   coverage_name VARCHAR2(60 BYTE) NOT NULL,
+   description VARCHAR2(200 BYTE),
+   base_annual_premium NUMBER(10,2) NOT NULL,
+   is_active CHAR DEFAULT 'Y' NOT NULL CONSTRAINT ck_ref_coverage_active CHECK (is_active IN ('Y','N')),
+   last_modified_by VARCHAR2(30 BYTE),
+   last_modified_date DATE,
+   internal_notes VARCHAR2(200 BYTE),
+   CONSTRAINT pk_ref_coverage_type PRIMARY KEY (coverage_code)
+-);
++);
++COMMENT ON TABLE demo_insurance.ref_coverage_type IS 'Static data. Products on offer. Audit columns and internal notes are candidates for a vertical (column) filter.';
+--- Table/TARGET_V4_0_0.REF_PREMIUM_BAND (X5SaaLUR6xPyju0SqqooiaUv0uQ)
++++ Table/DEMO_INSURANCE.REF_PREMIUM_BAND (X5SaaLUR6xPyju0SqqooiaUv0uQ)
+ SET DEFINE OFF
+ 
+-CREATE TABLE target_v4_0_0.ref_premium_band (
++CREATE TABLE demo_insurance.ref_premium_band (
+   coverage_code VARCHAR2(20 BYTE) NOT NULL,
+   min_age NUMBER(3) NOT NULL,
+   max_age NUMBER(3) NOT NULL,
+   rate_factor NUMBER(4,2) NOT NULL,
+-  CONSTRAINT fk_premium_band_coverage FOREIGN KEY (coverage_code) REFERENCES target_v4_0_0.ref_coverage_type (coverage_code)
+-);
++  CONSTRAINT fk_premium_band_coverage FOREIGN KEY (coverage_code) REFERENCES demo_insurance.ref_coverage_type (coverage_code)
++);
++COMMENT ON TABLE demo_insurance.ref_premium_band IS 'Static data with NO primary key. Age bands that scale the base premium.';
+--- none
++++ Trigger/DEMO_INSURANCE.TRG_POLICY_UPDATED_AT (1dtXWNaL9VsO7T0Vh6Fm226yNa0)
++SET DEFINE OFF
++
++CREATE OR REPLACE TRIGGER demo_insurance.trg_policy_updated_at
++BEFORE UPDATE ON demo_insurance.policy
++FOR EACH ROW
++BEGIN
++  :NEW.updated_at := SYSTIMESTAMP;
++END trg_policy_updated_at;
++/
+--- none
++++ View/DEMO_INSURANCE.V_ACTIVE_POLICY (2kdzVg_bCCA9qx6Q5Fcy4MEp4.k)
++SET DEFINE OFF
++
++CREATE OR REPLACE FORCE VIEW demo_insurance.v_active_policy (policy_number,customer_name,coverage_name,annual_premium,end_date) AS
++SELECT p.policy_number,
++       c.first_name || ' ' || c.last_name AS customer_name,
++       ct.coverage_name,
++       p.annual_premium,
++       p.end_date
++FROM   policy p
++JOIN   customer c           ON c.customer_id    = p.customer_id
++JOIN   ref_coverage_type ct ON ct.coverage_code = p.coverage_code
++WHERE  p.status = 'ACTIVE';
+--- none
++++ View/DEMO_INSURANCE.V_OPEN_CLAIM (oBzZX7rw3gYV1__up1Fq9pLordI)
++SET DEFINE OFF
++
++CREATE OR REPLACE FORCE VIEW demo_insurance.v_open_claim (claim_reference,policy_number,status_name,incident_date,claimed_amount) AS
++SELECT cl.claim_reference,
++       p.policy_number,
++       s.status_name,
++       cl.incident_date,
++       cl.claimed_amount
++FROM   claim cl
++JOIN   policy p           ON p.policy_id   = cl.policy_id
++JOIN   ref_claim_status s ON s.status_code = cl.status_code
++WHERE  s.is_final = 'N';
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A more recent version of Flyway is available. Find out more about Flyway 13.15.0 at https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
