@@ -43,7 +43,9 @@
       "Bash(git fetch:*)",
       "Bash(git log:*)",
       "Bash(flyway schemaModel:*)",
-      "Bash(iconv:*)"
+      "Bash(iconv:*)",
+      "Bash(git remote set-url:*)",
+      "Bash(git push:*)"
     ]
   }
 }

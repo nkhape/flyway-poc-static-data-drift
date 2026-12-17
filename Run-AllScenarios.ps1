@@ -32,10 +32,11 @@ if (-not $ps) { $ps = Get-Command pwsh -ErrorAction SilentlyContinue }
 if (-not $ps) { Write-Host "No PowerShell executable found." -ForegroundColor Red; exit 2 }
 
 # Expect: 0 = clean, 1 = drift.   WRONG PAIRING rows prove that the tag decides the version.
+# Change direction in Flyway's table: Add = row in git but missing in the database, Delete = row in the database but not in git.
 $scenarios = @(
-    @{ Rel='v3.9.0'; Schema='TARGET_V3_9_0'; Expect=1; Note='Planted drift: one extra row XX in REF_COUNTRY' },
-    @{ Rel='v4.0.0'; Schema='TARGET_V4_0_0'; Expect=0; Note='Only ENVIRONMENT_BANNER is missing. It is filtered out by the GLOBAL row filter, so NO drift is expected' },
-    @{ Rel='v4.1.0'; Schema='TARGET_V4_1_0'; Expect=1; Note='Planted drift: HOME_BLDG premium 360 instead of 350 in REF_COVERAGE_TYPE' },
+    @{ Rel='v3.9.0'; Schema='TARGET_V3_9_0'; Expect=1; Note='Planted drift: extra row XX in the database (expect REF_COUNTRY:Delete)' },
+    @{ Rel='v4.0.0'; Schema='TARGET_V4_0_0'; Expect=1; Note='Planted drift: ENVIRONMENT_BANNER missing in the database (expect CFG_SETTING:Add)' },
+    @{ Rel='v4.1.0'; Schema='TARGET_V4_1_0'; Expect=1; Note='Planted drift: HOME_BLDG premium 360 instead of 350 (expect REF_COVERAGE_TYPE:Edit)' },
     @{ Rel='v4.2.0'; Schema='TARGET_V4_2_0'; Expect=0; Note='Clean baseline: must report no drift' },
     @{ Rel='v4.0.0'; Schema='TARGET_V3_9_0'; Expect=1; Note='WRONG PAIRING on purpose: 3.9.0 database against the 4.0.0 tag, must show drift' },
     @{ Rel='v3.9.0'; Schema='TARGET_V4_2_0'; Expect=1; Note='WRONG PAIRING on purpose: 4.2.0 database against the 3.9.0 tag, must show drift' }

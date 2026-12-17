@@ -154,17 +154,30 @@ try {
     ) + @($dataRows | ForEach-Object { "{0,-8} {1}" -f $_.Change, $_.Name }) + @("", "--- Raw Flyway output ---", $text)
     Set-Content -Path "$base.txt" -Value $report -Encoding UTF8
 
-    $artifactLine = $output | Where-Object { $_ -match 'diff artifact generated:\s*(.+)$' } | Select-Object -First 1
-    if ($artifactLine -and $artifactLine -match 'generated:\s*(.+)$') {
-        $src = $Matches[1].Trim()
-        if (Test-Path $src) {
-            Copy-Item $src "$base.artifact" -Force
-            Copy-Item $src "$base.zip" -Force
-            Expand-Archive -Path "$base.zip" -DestinationPath "${base}_artifact" -Force
-            Remove-Item "$base.zip" -Force
-            Say "  Artifact extracted to: ${base}_artifact"
+    # The artifact is a zip with row-level detail. Keeping it is a bonus: a problem here must NEVER change the result.
+    try {
+        $artifactLine = $output | Where-Object { $_ -match 'diff artifact generated:\s*(.+)$' } | Select-Object -First 1
+        if ($artifactLine -and $artifactLine -match 'generated:\s*(.+)$') {
+            $src = $Matches[1].Trim()
+            if (Test-Path $src) {
+                Copy-Item $src "$base.artifact" -Force
+                Add-Type -AssemblyName System.IO.Compression.FileSystem
+                $extractDir = "${base}_artifact"
+                $zip = [System.IO.Compression.ZipFile]::OpenRead($src)
+                try {
+                    foreach ($entry in $zip.Entries) {
+                        if (-not $entry.Name) { continue }                  # folder entry
+                        try {
+                            $dest = Join-Path $extractDir ($entry.FullName -replace '/', '\')
+                            New-Item -ItemType Directory -Force -Path (Split-Path $dest -Parent) | Out-Null
+                            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dest, $true)
+                        } catch { Say "  (could not extract $($entry.FullName))" DarkGray }
+                    }
+                } finally { $zip.Dispose() }
+                Say "  Artifact saved: $base.artifact (extracted to ${base}_artifact)"
+            }
         }
-    }
+    } catch { Say "  (artifact could not be extracted: $($_.Exception.Message))" Yellow }
 
     Say ""
     if ($state.Result -eq 'DRIFT') {
