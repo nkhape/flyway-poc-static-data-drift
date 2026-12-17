@@ -1,0 +1,14 @@
+== Drift check: tag 'poc-v3.9.0' vs schema 'TARGET_V4_2_0'
+  Tag poc-v3.9.0 = commit 9afb36c
+  Running: flyway diff (source = schema model @ poc-v3.9.0, target = TARGET_V4_2_0)
+Remove-Item : Cannot find path 'C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-110657\06-TARGET_V4_2_0-poc
+-v3.9.0\20261217-111020-TARGET_V4_2_0-poc-v3.9.0_artifact\StaticData\ComparisonSettingsSerializer.metadata.json' because it does 
+not exist.
+At C:\Windows\system32\WindowsPowerShell\v1.0\Modules\Microsoft.PowerShell.Archive\Microsoft.PowerShell.Archive.psm1:411 char:46
++ ...                 $expandedItems | % { Remove-Item $_ -Force -Recurse }
++                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\redgat...r.metadata.json:String) [Remove-Item], ItemNotFoundException
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.RemoveItemCommand
+ 
+ERROR: Exception calling ".ctor" with "1" argument(s): "The given path's format is not supported."
+RESULT=ERROR;TAG=poc-v3.9.0;COMMIT=9afb36c;SCHEMA=TARGET_V4_2_0;DATAROWS=4;ROWS=CFG_SETTING:Delete|REF_CLAIM_STATUS:Delete|REF_COUNTRY:Delete|REF_COVERAGE_TYPE:Delete

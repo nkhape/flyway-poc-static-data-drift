@@ -1,0 +1,50 @@
+﻿Static data drift report
+========================
+Tag:        poc-v3.9.0 (commit 9afb36c)
+Schema:     TARGET_V4_2_0
+Result:     DRIFT
+Time:       2026-12-17T11:10:20
+Data differences: 4   Other differences ignored: 16
+
+--- Data differences ---
+Delete   CFG_SETTING
+Delete   REF_CLAIM_STATUS
+Delete   REF_COUNTRY
+Delete   REF_COVERAGE_TYPE
+
+--- Raw Flyway output ---
+Flyway Enterprise Edition 13.12.0-rc3078 by Redgate
+Licensed via: Online Authentication
+
+See release notes here: https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+Source schemas are mapped to target schemas as follows: DEMO_INSURANCE -> TARGET_V4_2_0
+diff artifact generated: C:\Users\redgate\AppData\Local\Temp\2\flyway.artifact.diff
++-----------------------------+--------+--------------+----------------+-----------------------+
+| Id                          | Change | Object Type  | Schema         | Name                  |
++-----------------------------+--------+--------------+----------------+-----------------------+
+| .MVmbE3yB.NnhNQ3XKiWtcErKm0 | Add    | Function     | DEMO_INSURANCE | FN_CALC_PREMIUM       |
+| vQ0RAY3YREPhftKklrN1WD1T4BA | Add    | Package      | DEMO_INSURANCE | PKG_CUSTOMER_UTIL     |
+| q7k19RjLfwT5GJUKUmj1lxzuo3c | Add    | Package body | DEMO_INSURANCE | PKG_CUSTOMER_UTIL     |
+| PAVqaKTg_ppDqARUyovkd6J2hUk | Add    | Procedure    | DEMO_INSURANCE | PR_REGISTER_CLAIM     |
+| wjaIAVjAf2AMQVjgMFW4MbOMByE | Add    | Sequence     | DEMO_INSURANCE | SEQ_CLAIM_REFERENCE   |
+| 1dtXWNaL9VsO7T0Vh6Fm226yNa0 | Add    | Trigger      | DEMO_INSURANCE | TRG_POLICY_UPDATED_AT |
+| 2kdzVg_bCCA9qx6Q5Fcy4MEp4.k | Add    | View         | DEMO_INSURANCE | V_ACTIVE_POLICY       |
+| oBzZX7rw3gYV1__up1Fq9pLordI | Add    | View         | DEMO_INSURANCE | V_OPEN_CLAIM          |
+| xInQKEkhzoU8A8RZkjCT5_53yWc | Edit   | Table        | DEMO_INSURANCE | CFG_SETTING           |
+| QOaGzRhzess2wNDtt_GEs2_jKbI | Edit   | Table        | DEMO_INSURANCE | CLAIM                 |
+| 7lM8UfpQ4XTZZ6WRWhfwalzpMOQ | Edit   | Table        | DEMO_INSURANCE | CUSTOMER              |
+| VJ1ammC35i0VwjL0.O398NL2WgU | Edit   | Table        | DEMO_INSURANCE | POLICY                |
+| CPKDZD4CCzcTv3ScgExdCu4Swjw | Edit   | Table        | DEMO_INSURANCE | REF_CLAIM_STATUS      |
+| 2YUvJl7K8eZnPmAMdg_N2Wk.ai0 | Edit   | Table        | DEMO_INSURANCE | REF_COUNTRY           |
+| RpcrBi8Nq2sWRthHu1jBOdPPXSk | Edit   | Table        | DEMO_INSURANCE | REF_COVERAGE_TYPE     |
+| zqOc03Bv_YVtfKq4AQjV9bI2Yjw | Edit   | Table        | DEMO_INSURANCE | REF_PREMIUM_BAND      |
+| uLhAPMzWlgTt7qFvZP_tmxDeJzg | Delete | Data         | DEMO_INSURANCE | CFG_SETTING           |
+| ruIH1hKPE6_gpZ1MnaV5Y990jnc | Delete | Data         | DEMO_INSURANCE | REF_CLAIM_STATUS      |
+| D_WaL29eh4sHp3JCJxA7bUjiSeo | Delete | Data         | DEMO_INSURANCE | REF_COUNTRY           |
+| 3bDSsbf2v_biux7AfQddy.yD66I | Delete | Data         | DEMO_INSURANCE | REF_COVERAGE_TYPE     |
++-----------------------------+--------+--------------+----------------+-----------------------+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A more recent version of Flyway is available. Find out more about Flyway 13.15.0 at https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
