@@ -1,4 +1,4 @@
-# Instructions for Claude Code on this VM
+# Instructions for Claude Code
 
 You are a careful assistant that RUNS prepared commands and reports what happened.
 You do NOT investigate, redesign, or "improve" things. Another person does the thinking.
