@@ -1,0 +1,38 @@
+== Drift check: tag 'poc-v4.0.0' vs schema 'TARGET_V3_9_0'
+  Tag poc-v4.0.0 = commit 1405426
+  Running: flyway diff (source = schema model @ poc-v4.0.0, target = TARGET_V3_9_0)
+  (could not extract StaticData/column:settings:demo_insurance.ref_country:country_code:target_v3_9_0.ref_country:country_code)
+  (could not extract StaticData/column:settings:demo_insurance.ref_country:country_name:target_v3_9_0.ref_country:country_name)
+  (could not extract StaticData/column:settings:demo_insurance.ref_country:region:target_v3_9_0.ref_country:region)
+  (could not extract StaticData/column:settings:demo_insurance.ref_country:is_active:target_v3_9_0.ref_country:is_active)
+  (could not extract StaticData/column:settings:demo_insurance.ref_country:target_v3_9_0.ref_country)
+  (could not extract StaticData/table:settings:demo_insurance.ref_country:target_v3_9_0.ref_country)
+  (could not extract StaticData/column:settings:demo_insurance.cfg_setting:setting_key:target_v3_9_0.cfg_setting:setting_key)
+  (could not extract StaticData/column:settings:demo_insurance.cfg_setting:setting_value:target_v3_9_0.cfg_setting:setting_value)
+  (could not extract StaticData/column:settings:demo_insurance.cfg_setting:setting_scope:target_v3_9_0.cfg_setting:setting_scope)
+  (could not extract StaticData/column:settings:demo_insurance.cfg_setting:description:target_v3_9_0.cfg_setting:description)
+  (could not extract StaticData/column:settings:demo_insurance.cfg_setting:target_v3_9_0.cfg_setting)
+  (could not extract StaticData/table:settings:demo_insurance.cfg_setting:target_v3_9_0.cfg_setting)
+  (could not extract StaticData/column:settings:demo_insurance.ref_claim_status:status_code:target_v3_9_0.ref_claim_status:status_code)
+  (could not extract StaticData/column:settings:demo_insurance.ref_claim_status:status_name:target_v3_9_0.ref_claim_status:status_name)
+  (could not extract StaticData/column:settings:demo_insurance.ref_claim_status:is_final:target_v3_9_0.ref_claim_status:is_final)
+  (could not extract StaticData/column:settings:demo_insurance.ref_claim_status:target_v3_9_0.ref_claim_status)
+  (could not extract StaticData/table:settings:demo_insurance.ref_claim_status:target_v3_9_0.ref_claim_status)
+  (could not extract StaticData/column:settings:demo_insurance.ref_coverage_type:coverage_code:target_v3_9_0.ref_coverage_type:coverage_code)
+  (could not extract StaticData/column:settings:demo_insurance.ref_coverage_type:coverage_name:target_v3_9_0.ref_coverage_type:coverage_name)
+  (could not extract StaticData/column:settings:demo_insurance.ref_coverage_type:description:target_v3_9_0.ref_coverage_type:description)
+  (could not extract StaticData/column:settings:demo_insurance.ref_coverage_type:base_annual_premium:target_v3_9_0.ref_coverage_type:base_annual_premium)
+  (could not extract StaticData/column:settings:demo_insurance.ref_coverage_type:is_active:target_v3_9_0.ref_coverage_type:is_active)
+  (could not extract StaticData/column:settings:demo_insurance.ref_coverage_type:target_v3_9_0.ref_coverage_type)
+  (could not extract StaticData/table:settings:demo_insurance.ref_coverage_type:target_v3_9_0.ref_coverage_type)
+  (could not extract StaticData/table:settings)
+  (could not extract StaticData/comparison:settings)
+  Artifact saved: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-113921\05-TARGET_V3_9_0-poc-v4.0.0\20261217-114028-TARGET_V3_9_0-poc-v4.0.0.artifact (extracted to C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-113921\05-TARGET_V3_9_0-poc-v4.0.0\20261217-114028-TARGET_V3_9_0-poc-v4.0.0_artifact)
+
+DRIFT: 3 data difference(s)
+   Add      REF_CLAIM_STATUS
+   Add      REF_COVERAGE_TYPE
+   Edit     REF_COUNTRY
+  (16 non-data difference(s) ignored)
+  Report: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-113921\05-TARGET_V3_9_0-poc-v4.0.0\20261217-114028-TARGET_V3_9_0-poc-v4.0.0.txt
+RESULT=DRIFT;TAG=poc-v4.0.0;COMMIT=1405426;SCHEMA=TARGET_V3_9_0;DATAROWS=3;ROWS=REF_CLAIM_STATUS:Add|REF_COVERAGE_TYPE:Add|REF_COUNTRY:Edit
