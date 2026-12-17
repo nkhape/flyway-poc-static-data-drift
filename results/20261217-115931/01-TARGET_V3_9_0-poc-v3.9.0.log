@@ -1,0 +1,14 @@
+== Drift check: tag 'poc-v3.9.0' vs schema 'TARGET_V3_9_0'
+  Tag poc-v3.9.0 = commit c070dee
+  Running: flyway diff (source = schema model @ poc-v3.9.0, target = TARGET_V3_9_0)
+  Flyway artifact kept: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\01-TARGET_V3_9_0-poc-v3.9.0\20261217-115932-TARGET_V3_9_0-poc-v3.9.0.artifact (open it in Flyway Desktop for a visual diff)
+
+DRIFT: 1 data difference(s)
+   Delete   REF_COUNTRY
+--- ROW DETAIL ---
+   Table REF_COUNTRY   columns: COUNTRY_CODE, COUNTRY_NAME, REGION, IS_ACTIVE
+     EXTRA in database   : XX, Testland, Other, Y
+--- END ROW DETAIL ---
+  (16 non-data difference(s) ignored)
+  Report: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\01-TARGET_V3_9_0-poc-v3.9.0\20261217-115932-TARGET_V3_9_0-poc-v3.9.0.txt
+RESULT=DRIFT;TAG=poc-v3.9.0;COMMIT=c070dee;SCHEMA=TARGET_V3_9_0;DATAROWS=1;ROWS=REF_COUNTRY:Delete

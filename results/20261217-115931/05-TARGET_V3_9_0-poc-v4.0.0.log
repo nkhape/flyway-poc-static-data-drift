@@ -1,0 +1,23 @@
+== Drift check: tag 'poc-v4.0.0' vs schema 'TARGET_V3_9_0'
+  Tag poc-v4.0.0 = commit 1405426
+  Running: flyway diff (source = schema model @ poc-v4.0.0, target = TARGET_V3_9_0)
+  Flyway artifact kept: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\05-TARGET_V3_9_0-poc-v4.0.0\20261217-120030-TARGET_V3_9_0-poc-v4.0.0.artifact (open it in Flyway Desktop for a visual diff)
+
+DRIFT: 3 data difference(s)
+   Add      REF_CLAIM_STATUS
+   Add      REF_COVERAGE_TYPE
+   Edit     REF_COUNTRY
+--- ROW DETAIL ---
+   Table REF_COUNTRY   columns: COUNTRY_CODE, COUNTRY_NAME, REGION, IS_ACTIVE
+     MISSING in database : BE, Belgium, Western Europe, Y
+     MISSING in database : GR, Greece, Southern Europe, Y
+     EXTRA in database   : XX, Testland, Other, Y
+   Table REF_CLAIM_STATUS   columns: STATUS_CODE, STATUS_NAME, IS_FINAL
+     MISSING in database : CLOSED, Closed, Y
+   Table REF_COVERAGE_TYPE   columns: COVERAGE_CODE, COVERAGE_NAME, DESCRIPTION, BASE_ANNUAL_PREMIUM, IS_ACTIVE
+     MISSING in database : HEALTH_BASIC, Basic health, Supplementary private health cover, 1200, Y
+     MISSING in database : LIFE_TERM, Term life, Fixed sum paid on death within the term, 240, Y
+--- END ROW DETAIL ---
+  (16 non-data difference(s) ignored)
+  Report: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\05-TARGET_V3_9_0-poc-v4.0.0\20261217-120030-TARGET_V3_9_0-poc-v4.0.0.txt
+RESULT=DRIFT;TAG=poc-v4.0.0;COMMIT=1405426;SCHEMA=TARGET_V3_9_0;DATAROWS=3;ROWS=REF_CLAIM_STATUS:Add|REF_COVERAGE_TYPE:Add|REF_COUNTRY:Edit

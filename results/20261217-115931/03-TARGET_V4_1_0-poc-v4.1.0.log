@@ -1,0 +1,16 @@
+== Drift check: tag 'poc-v4.1.0' vs schema 'TARGET_V4_1_0'
+  Tag poc-v4.1.0 = commit 0a84da4
+  Running: flyway diff (source = schema model @ poc-v4.1.0, target = TARGET_V4_1_0)
+  Flyway artifact kept: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\03-TARGET_V4_1_0-poc-v4.1.0\20261217-120003-TARGET_V4_1_0-poc-v4.1.0.artifact (open it in Flyway Desktop for a visual diff)
+
+DRIFT: 1 data difference(s)
+   Edit     REF_COVERAGE_TYPE
+--- ROW DETAIL ---
+   Table REF_COVERAGE_TYPE   columns: COVERAGE_CODE, COVERAGE_NAME, DESCRIPTION, BASE_ANNUAL_PREMIUM, IS_ACTIVE
+     VALUE DIFFERS (HOME_BLDG)
+         git      : HOME_BLDG, Home buildings, Structure of the property, 350, Y
+         database : HOME_BLDG, Home buildings, Structure of the property, 360, Y
+--- END ROW DETAIL ---
+  (16 non-data difference(s) ignored)
+  Report: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\03-TARGET_V4_1_0-poc-v4.1.0\20261217-120003-TARGET_V4_1_0-poc-v4.1.0.txt
+RESULT=DRIFT;TAG=poc-v4.1.0;COMMIT=0a84da4;SCHEMA=TARGET_V4_1_0;DATAROWS=1;ROWS=REF_COVERAGE_TYPE:Edit

@@ -1,0 +1,48 @@
+﻿Static data drift report
+========================
+Tag:        poc-v4.0.0 (commit 1405426)
+Schema:     TARGET_V4_0_0
+Result:     DRIFT
+Time:       2026-12-17T12:00:01
+Data differences: 1   Other differences ignored: 16
+
+--- Data differences (table level) ---
+Add      CFG_SETTING
+
+--- Row-level detail ---
+Table CFG_SETTING   columns: SETTING_KEY, SETTING_VALUE, SETTING_SCOPE, DESCRIPTION
+  MISSING in database : ENVIRONMENT_BANNER, DEV ENVIRONMENT, ENVIRONMENT, Text shown in the application header
+
+--- Raw Flyway output ---
+Flyway Enterprise Edition 13.12.0-rc3078 by Redgate
+Licensed via: Online Authentication
+
+See release notes here: https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+Source schemas are mapped to target schemas as follows: DEMO_INSURANCE -> TARGET_V4_0_0
+diff artifact generated: C:\Users\redgate\Desktop\flyway-poc-static-data-drift\results\20261217-115931\02-TARGET_V4_0_0-poc-v4.0.0\20261217-115948-TARGET_V4_0_0-poc-v4.0.0.artifact
++-----------------------------+--------+--------------+----------------+-----------------------+
+| Id                          | Change | Object Type  | Schema         | Name                  |
++-----------------------------+--------+--------------+----------------+-----------------------+
+| dQcMjV7sHz6I6Ap256SGnfQuEJY | Add    | Data         | DEMO_INSURANCE | CFG_SETTING           |
+| .MVmbE3yB.NnhNQ3XKiWtcErKm0 | Add    | Function     | DEMO_INSURANCE | FN_CALC_PREMIUM       |
+| vQ0RAY3YREPhftKklrN1WD1T4BA | Add    | Package      | DEMO_INSURANCE | PKG_CUSTOMER_UTIL     |
+| q7k19RjLfwT5GJUKUmj1lxzuo3c | Add    | Package body | DEMO_INSURANCE | PKG_CUSTOMER_UTIL     |
+| PAVqaKTg_ppDqARUyovkd6J2hUk | Add    | Procedure    | DEMO_INSURANCE | PR_REGISTER_CLAIM     |
+| wjaIAVjAf2AMQVjgMFW4MbOMByE | Add    | Sequence     | DEMO_INSURANCE | SEQ_CLAIM_REFERENCE   |
+| 1dtXWNaL9VsO7T0Vh6Fm226yNa0 | Add    | Trigger      | DEMO_INSURANCE | TRG_POLICY_UPDATED_AT |
+| 2kdzVg_bCCA9qx6Q5Fcy4MEp4.k | Add    | View         | DEMO_INSURANCE | V_ACTIVE_POLICY       |
+| oBzZX7rw3gYV1__up1Fq9pLordI | Add    | View         | DEMO_INSURANCE | V_OPEN_CLAIM          |
+| IHo902eyehG3oZ9tRAxb0cb5XRE | Edit   | Table        | DEMO_INSURANCE | CFG_SETTING           |
+| SlWwxS.NCuxusyl3m0sceALZBmw | Edit   | Table        | DEMO_INSURANCE | CLAIM                 |
+| WZUe2WkI0Wc7fhHc_5Xf89o1llU | Edit   | Table        | DEMO_INSURANCE | CUSTOMER              |
+| yUZNUufMiLFDHQ_5JwacukmCrj4 | Edit   | Table        | DEMO_INSURANCE | POLICY                |
+| N2H2q8pmN_EDnZ1e0mTQ1qIEvsY | Edit   | Table        | DEMO_INSURANCE | REF_CLAIM_STATUS      |
+| .c1nqwvoSILUZzU0xkPbz.vhyUY | Edit   | Table        | DEMO_INSURANCE | REF_COUNTRY           |
+| Ntat5S485ZsW4_9BnbukLYpcCHk | Edit   | Table        | DEMO_INSURANCE | REF_COVERAGE_TYPE     |
+| X5SaaLUR6xPyju0SqqooiaUv0uQ | Edit   | Table        | DEMO_INSURANCE | REF_PREMIUM_BAND      |
++-----------------------------+--------+--------------+----------------+-----------------------+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+A more recent version of Flyway is available. Find out more about Flyway 13.15.0 at https://help.red-gate.com/help/flyway-cli13/help_12.aspx?topic=release-notes-and-older-versions/release-notes-for-flyway-engine
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
