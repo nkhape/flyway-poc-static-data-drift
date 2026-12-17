@@ -1,1 +1,0 @@
-CREATE SEQUENCE TARGET_V3_9_0.seq_claim_reference NOCACHE;

@@ -1,1 +1,0 @@
-CREATE INDEX TARGET_V4_1_0.ix_policy_customer ON TARGET_V4_1_0."POLICY"(customer_id);
